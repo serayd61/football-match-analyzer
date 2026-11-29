@@ -484,19 +484,9 @@ function buildAggressiveReasoning(
     parts.push(`${ownPred.sampleSize} benzer maç incelendi.`);
   }
 
-  // 3. Güven seviyesi
-  if (score.confidence >= 75) {
-    parts.push('Bu sonuç GÜVENLİ. Karar verildi.');
-  } else if (score.confidence >= 65) {
-    parts.push('İyi sinyal. Güvenle oyna.');
-  } else if (score.confidence >= 55) {
-    parts.push('Yeterli güven. Dikkatli devam.');
-  }
-
-  // 4. Bonus bilgi
-  if (score.historicalBonus >= 10) {
-    parts.push('Tarihsel veri bu tahmini güçlendiriyor.');
-  }
+  // 3. Kesinlik iddiası YOK (29 Kas 2026): "GÜVENLİ" / "Güvenle oyna" cümleleri kaldırıldı.
+  // Sonuçlanmış 527 kararda puan %79 gösterirken isabet %56 çıktı; ekrandaki yüzde
+  // artık ölçülen isabettir (site/ai-list.ts measuredVerdict).
   if (score.conflictPenalty > 0) {
     parts.push('Bazı ajanlar farklı düşünüyor, risk hesaba katıldı.');
   }

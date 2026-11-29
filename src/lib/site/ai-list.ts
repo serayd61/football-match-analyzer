@@ -64,8 +64,35 @@ function pickOf(market: unknown, sel: unknown, c: unknown): AiPick | null {
   return s ? { market: m, sel: s, conf: conf(c) } : null;
 }
 
+// ── Ajan kararının gösterilen yüzdesi = ÖLÇÜLEN isabet (29 Kas 2026) ───────────
+// survivalVerdict.confidence bir olasılık değil, bonuslarla büyüyen bir puandır
+// (tarihsel bonus ×1,5, uzlaşı çarpanı ×1,15, tavan 95). Sonuçlanmış 527 kararda
+// gösterilen ortalama %79 iken gerçek isabet %56 çıktı; "benzer maçların %70'i"
+// denen kararlar da %57 tuttu. Bu yüzden puan artık yalnız DİLİM seçer, ekrana o
+// dilimin gerçek isabeti yazılır. Sayılar elle ölçüldü (unified_analysis, gerçek
+// skorla); yeniden ölçünce aşağıyı güncelle.
+export const VERDICT_RECORD = {
+  asOf: '2026-11-29',
+  top: { minScore: 90, hit: 51, n: 78 },
+  rest: { hit: 243, n: 449 },
+} as const;
+
+/** Ham karar puanı → o dilimin ölçülen isabeti (yüzde) ve dayandığı karar sayısı. */
+export function measuredVerdict(score: unknown): { pct: number; n: number } {
+  const b = conf(score) >= VERDICT_RECORD.top.minScore ? VERDICT_RECORD.top : VERDICT_RECORD.rest;
+  return { pct: Math.round((100 * b.hit) / b.n), n: b.n };
+}
+
+// Kayıtlı gerekçelerdeki kesinlik iddiaları ("Bu sonuç GÜVENLİ" vb.) ölçümle çelişir;
+// eski satırlar okunurken ayıklanır (yeni kararlar bunları artık üretmez).
+const VERDICT_CLAIMS = /\s*(Bu sonuç GÜVENLİ\. Karar verildi\.|İyi sinyal\. Güvenle oyna\.|Yeterli güven\. Dikkatli devam\.|Tarihsel veri bu tahmini güçlendiriyor\.)/g;
+export function stripVerdictClaims(text: unknown): string {
+  return typeof text === 'string' ? text.replace(VERDICT_CLAIMS, '').trim() : '';
+}
+
 export function toAiListFlag(r: AiListRow): AiListFlag {
-  const agentPick = pickOf(r.v_market, r.v_sel, r.v_conf);
+  const rawPick = pickOf(r.v_market, r.v_sel, r.v_conf);
+  const agentPick = rawPick ? { ...rawPick, conf: measuredVerdict(rawPick.conf).pct } : null;
   return {
     verdict: typeof r.v_market === 'string' && r.v_market.length > 0,
     pick: pickOf(r.b_market, r.b_sel, r.b_conf),
