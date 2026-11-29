@@ -2097,6 +2097,7 @@
     "metaTitleToday": "Bugünkü maç tahminleri, fikstür ve form",
     "metaTitleTomorrow": "Yarınki maç tahminleri, fikstür ve form",
     "metaTitleYesterday": "Dünkü futbol maç sonuçları",
+    "metaDescriptionYesterday": "{date} tarihinde kapsamdaki liglerde oynanan maçların skorlarına bak. Ayrıntılar için maç sayfasını aç.",
     "metaTitleDate": "{date} maç tahminleri ve fikstürü",
     "metaDescription": "{date}: {leagues, plural, =1 {# ligde} other {# ligde}} {count, plural, =0 {kapsamda maç yok} =1 {# kapsamdaki maç} other {# kapsamdaki maç}}. Her maç için modelin 1X2 seçimi, başlama saatleri, puan durumu, form ve geçmiş karşılaşmalar. Olasılıklar üyelere.",
     "eyebrow": "Gün görünümü",
@@ -2137,8 +2138,8 @@
     "leaguePage": "Lig sayfası"
   },
   "team": {
-    "metaTitle": "{team} maç tahmini, fikstür ve form",
-    "metaDescription": "{team} ({league}): sıradaki maç ve modelin seçimi, son sonuçlar, form, maç başına gol ve sonuçlanmış tahmin karnesi.",
+    "metaTitle": "{team} puan durumu, fikstür ve sonuçlar",
+    "metaDescription": "{team} için {league} sıralaması, sıradaki maçlar, son skorlar ve maç tahminleri.",
     "h1": "{team}",
     "lead": "{team} takımının {league} fikstürü, sonuçları ve formu; ayrıca modelin takımın maçlarındaki sonuçlanmış karnesi.",
     "homeVenue": "İç saha: {venue}",
@@ -2151,6 +2152,7 @@
     "sGoals": "{team} son {n} maçta maç başına ortalama {gf} gol attı, {ga} gol yedi; maçların {over} kadarı 2,5 üstle bitti, {btts} kadarında iki takım da gol attı.",
     "sRecord": "Modelin {team} maçlarındaki 1X2 seçimi sonuçlanan {n} maçın {won} tanesinde tuttu ({acc}).",
     "sRecordNone": "Modelin {team} maçlarındaki sonuçlanmış karnesi henüz yorum için çok küçük.",
+    "standingsH": "{league} güncel puan durumu",
     "statPos": "Sıra",
     "statPts": "Puan",
     "statWdl": "G–B–M",

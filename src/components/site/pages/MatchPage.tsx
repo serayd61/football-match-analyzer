@@ -226,9 +226,9 @@ export default async function MatchPage({ locale, slug, access, twa, isFree }: M
     </tr>
   );
 
-  const standingsSection = league && (stHome || stAway || locale === 'tr') && (
+  const standingsSection = league && (
     <section aria-labelledby="table-h">
-      <SectionTitle id="table-h" title={t('tableH', { league: league.name })} meta={<Link href={`/leagues/${league.slug}`} className="underline underline-offset-4">{t('fullTable')}</Link>} />
+      <SectionTitle id="table-h" title={t('tableH', { league: league.name })} meta={<Link href={`/leagues/${league.slug}${table.length ? '#standings' : ''}`} className="underline underline-offset-4">{t('fullTable')}</Link>} />
       {(stHome || stAway) && (
         <table className="num mt-3 w-full text-[14px]">
           <thead><tr className="text-left text-xs uppercase tracking-wider text-s-muted"><th className="pb-1 pr-2 font-medium">#</th><th className="pb-1 pr-2 font-medium">{t('colTeam')}</th><th className="pb-1 text-right font-medium">{t('colPlayed')}</th><th className="pb-1 text-right font-medium">{t('colWdl')}</th><th className="pb-1 text-right font-medium">{t('colGoals')}</th><th className="pb-1 text-right font-medium">{t('colPts')}</th></tr></thead>
@@ -274,7 +274,7 @@ export default async function MatchPage({ locale, slug, access, twa, isFree }: M
 
       <div className="grid gap-10 py-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.5fr)]">
         <div className="min-w-0 space-y-10">
-          {locale === 'tr' && standingsSection}
+          {standingsSection}
 
           {/* ── Ön izleme ───────────────────────────────────────────── */}
           <section aria-labelledby="preview-h">
@@ -322,8 +322,6 @@ export default async function MatchPage({ locale, slug, access, twa, isFree }: M
               {league && leagueAvg != null && <p className="mt-2 text-xs text-s-muted">{t('leagueAvgNote', { league: league.name, avg: dec(leagueAvg) })}</p>}
             </section>
           )}
-
-          {locale !== 'tr' && standingsSection}
 
           {/* ── Form ────────────────────────────────────────────────── */}
           {(formHome.length > 0 || formAway.length > 0) && (

@@ -114,20 +114,23 @@ export default async function TeamPage({ params }: { params: Params }) {
         aside={<Link href={`/leagues/${league.slug}`} className="text-xs underline underline-offset-4">{t('leaguePage', { league: league.name })}</Link>}
       />
       <div className="flex items-center gap-3 pb-4"><Crest src={team.crest} alt={tc('crestAlt', { team: team.name })} /><span className="text-sm text-s-muted">{venue ? t('homeVenue', { venue: venue.venue }) : league.name}</span></div>
+      <section className="pb-6" aria-labelledby="team-standings-h">
+        <SectionTitle id="team-standings-h" title={t('standingsH', { league: league.name })} meta={<Link href={`/leagues/${league.slug}${table.length ? '#standings' : ''}`} className="underline underline-offset-4">{tm('fullTable')}</Link>} />
+        {row && (
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-s-line py-5 sm:grid-cols-5">
+            <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statPos')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.pos}.</dd></div>
+            <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statPts')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.pts}</dd></div>
+            <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statWdl')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.won}–{row.drawn}–{row.lost}</dd></div>
+            <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statGoals')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.gf}–{row.ga}</dd></div>
+            <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statForm')}</dt><dd className="mt-1 flex gap-1">{letters.length ? letters.map((l, i) => <span key={i} className={`inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold text-white ${l === 'W' ? 'bg-s-win' : l === 'D' ? 'bg-s-void' : 'bg-s-loss'}`}>{tm(`form${l}`)}</span>) : '–'}</dd></div>
+          </dl>
+        )}
+      </section>
+
       <div className="max-w-3xl space-y-2 pb-6 text-[15px] leading-relaxed">
         {sentences.map((s, i) => <p key={i}>{s}</p>)}
         {updated && <p className="text-xs text-s-muted">{tm('updated', { time: f.dateTime(new Date(updated), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }) })}</p>}
       </div>
-
-      {row && (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-s-line py-5 sm:grid-cols-5">
-          <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statPos')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.pos}.</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statPts')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.pts}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statWdl')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.won}–{row.drawn}–{row.lost}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statGoals')}</dt><dd className="num mt-0.5 text-[22px] font-bold">{row.gf}–{row.ga}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-s-muted">{t('statForm')}</dt><dd className="mt-1 flex gap-1">{letters.length ? letters.map((l, i) => <span key={i} className={`inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold text-white ${l === 'W' ? 'bg-s-win' : l === 'D' ? 'bg-s-void' : 'bg-s-loss'}`}>{tm(`form${l}`)}</span>) : '–'}</dd></div>
-        </dl>
-      )}
 
       <section className="mt-10" aria-labelledby="upcoming-h">
         <SectionTitle id="upcoming-h" title={t('upcomingH')} sub={t('upcomingSub')} meta={<Link href="/matches" className="underline underline-offset-4">{tm('backHub')}</Link>} />

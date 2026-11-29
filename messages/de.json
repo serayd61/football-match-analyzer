@@ -1640,6 +1640,10 @@
   "matches": {
     "hub": {
       "metaTitle": "Fussballspiele heute & Spielplan",
+      "dateNav": "Spiele nach Tag",
+      "linkYesterday": "Ergebnisse von gestern",
+      "linkToday": "Spiele heute",
+      "linkTomorrow": "Spiele morgen",
       "metaDescription": "Anstoss, Tabellenplatz, Form und direkter Vergleich für jede Partie in {count} Ligen, plus Resultatarchiv. Modellwahrscheinlichkeiten für Mitglieder.",
       "title": "Die Spiele dieser Woche",
       "lead": "Jede Partie der nächsten sieben Tage in den {count} Ligen, die das Modell bewertet. Jede Spielseite zeigt Anstoss, Tabellenplatz, Form und direkten Vergleich; Wahrscheinlichkeiten, Konfidenz und Risiko des Modells sind für Mitglieder.",
@@ -1679,7 +1683,7 @@
       "sH2h": "{n, plural, one {Ein früheres Duell} other {# frühere Duelle}} in unserem Archiv: {home} {hw}, Unentschieden {d}, {away} {aw}.",
       "sNoH2h": "In unserem Resultatarchiv, das im Juli 2026 beginnt, gibt es kein früheres Duell dieser Klubs.",
       "sVenue": "Gespielt wird im {venue}.",
-      "tableH": "{league}-Tabelle: die beiden Klubs",
+      "tableH": "Aktuelle {league}-Tabelle",
       "fullTable": "Ganze Tabelle",
       "colTeam": "Klub",
       "colPlayed": "Sp",
@@ -2092,7 +2096,8 @@
   "dayHub": {
     "metaTitleToday": "Fussball-Prognosen heute & Spielplan",
     "metaTitleTomorrow": "Fussball-Prognosen morgen & Spielplan",
-    "metaTitleYesterday": "Fussball gestern: Resultate & Tipps",
+    "metaTitleYesterday": "Fussballergebnisse von gestern",
+    "metaDescriptionYesterday": "Fussballergebnisse vom {date} aus den erfassten Ligen. Öffne eine Partie für das Ergebnis und die Spieldetails.",
     "metaTitleDate": "Fussball-Prognosen & Spiele am {date}",
     "metaDescription": "{count, plural, =0 {Keine Partien} =1 {# Partie} other {# Partien}} in {leagues, plural, =1 {# Liga} other {# Ligen}} am {date}: 1X2-Tipp des Modells zu jeder Partie, Anstosszeiten, Tabellenplatz, Form und direkter Vergleich. Wahrscheinlichkeiten für Mitglieder.",
     "eyebrow": "Tagesansicht",
@@ -2133,8 +2138,8 @@
     "leaguePage": "Ligaseite"
   },
   "team": {
-    "metaTitle": "{team}: Prognose nächstes Spiel, Spielplan & Form",
-    "metaDescription": "{team} ({league}): nächstes Spiel mit Tipp des Modells, letzte Resultate, Form, Tore pro Spiel und die abgerechnete Bilanz.",
+    "metaTitle": "{team}: Tabelle, Spielplan & Ergebnisse",
+    "metaDescription": "Tabellenplatz von {team} in der {league}, nächste Spiele, letzte Ergebnisse und Prognosen.",
     "h1": "{team}",
     "lead": "Spiele, Resultate und Form von {team} in der {league}, dazu die abgerechnete Bilanz des Modells zu den Partien des Vereins.",
     "homeVenue": "Heimstadion: {venue}",
@@ -2147,6 +2152,7 @@
     "sGoals": "In den letzten {n} Spielen erzielte {team} im Schnitt {gf} Tore und kassierte {ga}; {over} endeten mit über 2,5 Toren, in {btts} trafen beide Teams.",
     "sRecord": "Der 1X2-Tipp des Modells zu {team}-Spielen traf in {won} von {n} abgerechneten Partien ({acc}).",
     "sRecordNone": "Die abgerechnete Bilanz des Modells zu {team}-Spielen ist noch zu klein für eine Aussage.",
+    "standingsH": "Aktuelle {league}-Tabelle",
     "statPos": "Platz",
     "statPts": "Punkte",
     "statWdl": "S–U–N",

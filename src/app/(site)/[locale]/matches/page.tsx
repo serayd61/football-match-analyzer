@@ -55,16 +55,12 @@ export default async function MatchesHubPage({ params: { locale } }: { params: {
         {updated && <> · {t('updated', { time: f.dateTime(new Date(updated), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }) })}</>}
       </p>
 
-      {locale === 'tr' && (
-        <>
-          <nav className="mb-5 flex flex-wrap gap-2" aria-label={t('dateNav')}>
-            <Link href="/matches/yesterday" className="chip chip-sm">{t('linkYesterday')}</Link>
-            <Link href="/matches/today" className="chip chip-sm">{t('linkToday')}</Link>
-            <Link href="/matches/tomorrow" className="chip chip-sm">{t('linkTomorrow')}</Link>
-          </nav>
-          {recentResults}
-        </>
-      )}
+      <nav className="mb-5 flex flex-wrap gap-2" aria-label={t('dateNav')}>
+        <Link href="/matches/yesterday" className="chip chip-sm">{t('linkYesterday')}</Link>
+        <Link href="/matches/today" className="chip chip-sm">{t('linkToday')}</Link>
+        <Link href="/matches/tomorrow" className="chip chip-sm">{t('linkTomorrow')}</Link>
+      </nav>
+      {locale === 'tr' && recentResults}
 
       <section className={locale === 'tr' && recentResults ? 'mt-10' : undefined} aria-labelledby="upcoming-h">
         <SectionTitle id="upcoming-h" title={t('upcomingH')} sub={t('upcomingSub')} />
