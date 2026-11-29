@@ -1640,6 +1640,10 @@
   "matches": {
     "hub": {
       "metaTitle": "Today's football matches & fixtures",
+      "dateNav": "Matches by day",
+      "linkYesterday": "Yesterday’s results",
+      "linkToday": "Today’s fixtures",
+      "linkTomorrow": "Tomorrow’s fixtures",
       "metaDescription": "Kick-off times, league positions, form and head-to-head for every fixture in {count} leagues, plus a results archive. Model probabilities for members.",
       "title": "Matches this week",
       "lead": "Every fixture in the {count} leagues the model rates, for the next seven days. Each match page shows kick-off, league position, form and head-to-head; the model's probabilities, confidence and risk are for members.",
@@ -1679,7 +1683,7 @@
       "sH2h": "{n, plural, one {One previous meeting} other {# previous meetings}} in our archive: {home} {hw}, draws {d}, {away} {aw}.",
       "sNoH2h": "No previous meeting between these clubs in our results archive, which starts in July 2026.",
       "sVenue": "The match is played at {venue}.",
-      "tableH": "{league} table: the two clubs",
+      "tableH": "Current {league} standings",
       "fullTable": "Full table",
       "colTeam": "Club",
       "colPlayed": "P",
@@ -2092,7 +2096,8 @@
   "dayHub": {
     "metaTitleToday": "Today's football predictions & form",
     "metaTitleTomorrow": "Tomorrow's football predictions & form",
-    "metaTitleYesterday": "Yesterday's football results & verdicts",
+    "metaTitleYesterday": "Yesterday’s football results",
+    "metaDescriptionYesterday": "Yesterday’s scores from the football leagues we cover. Browse the results for {date} and open any match for details.",
     "metaTitleDate": "Football predictions & matches on {date}",
     "metaDescription": "{count, plural, =0 {No covered fixtures} =1 {# covered fixture} other {# covered fixtures}} in {leagues, plural, =1 {# league} other {# leagues}} on {date}: the model’s 1X2 pick for each, kick-off times, league positions, form and head-to-head. Probabilities for members.",
     "eyebrow": "Day view",
@@ -2133,8 +2138,8 @@
     "leaguePage": "League page"
   },
   "team": {
-    "metaTitle": "{team} next match prediction, fixtures & form",
-    "metaDescription": "{team} ({league}): next fixture and the model’s pick, latest results, form, goals per match and its settled prediction record.",
+    "metaTitle": "{team} standings, fixtures & results",
+    "metaDescription": "See {team}’s {league} position, upcoming fixtures, recent scores and match predictions.",
     "h1": "{team}",
     "lead": "Fixtures, results and form of {team} in the {league}, plus the model’s settled record on the club’s matches.",
     "homeVenue": "Home ground: {venue}",
@@ -2147,6 +2152,7 @@
     "sGoals": "In the last {n} matches {team} averaged {gf} goals scored and {ga} conceded; {over} ended over 2.5 goals and {btts} saw both teams score.",
     "sRecord": "The model’s 1X2 pick on {team} matches came in {won} of {n} settled matches ({acc}).",
     "sRecordNone": "The model’s settled record on {team} matches is still too small to summarise.",
+    "standingsH": "Current {league} standings",
     "statPos": "Position",
     "statPts": "Points",
     "statWdl": "W–D–L",

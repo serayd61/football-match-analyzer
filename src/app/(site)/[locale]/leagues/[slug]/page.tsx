@@ -164,7 +164,7 @@ export default async function LeaguePage({ params }: { params: { locale: string;
       </section>
 
       {table.length > 0 && (
-        <section className="mt-12">
+        <section id="standings" className="mt-12">
           <SectionTitle title={ts('title')} meta={ts('meta')} />
           <div className="mt-2"><StandingsTable rows={table} slugOf={slugOf} /></div>
         </section>

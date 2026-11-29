@@ -36,7 +36,9 @@ export async function dayHubMetadata(locale: string, hub: Hub): Promise<Metadata
   const key = hub.kind === 'date' ? 'metaTitleDate' : hub.kind === 'today' ? 'metaTitleToday' : hub.kind === 'tomorrow' ? 'metaTitleTomorrow' : 'metaTitleYesterday';
   return {
     title: t(key, { date }),
-    description: t('metaDescription', { count: rows.length, leagues, date }),
+    description: hub.kind === 'yesterday'
+      ? t('metaDescriptionYesterday', { date })
+      : t('metaDescription', { count: rows.length, leagues, date }),
     alternates: alternatesFor(locale as Locale, dayHubPath(hub.ymd)),
   };
 }
