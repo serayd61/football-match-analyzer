@@ -1656,6 +1656,7 @@
       "lockedLead": "Her maç sayfası herkese açık olguları gösterir: puan durumu, form ve geçmiş karşılaşmalar. Modelin 1X2 olasılıkları, gol beklentisi, güven ve risk etiketi maç başlamadan önce üyelere yayınlanır.",
       "recentH": "Son maç sonuçları",
       "recentSub": "Kapsamdaki liglerde son üç günün skorları.",
+      "recentMoreH": "Önceki maç sonuçları",
       "moreNav": "Daha fazla",
       "linkLeagues": "Lig sayfaları: puan durumu ve sonuçlanmış karne",
       "linkMethod": "Model nasıl çalışır",
