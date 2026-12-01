@@ -1,12 +1,19 @@
 // ============================================================================
-// FREE API LIVE FOOTBALL DATA (RapidAPI, Creativesdev) — FotMob tabanlı
-// Birincil canlı/fikstür/sonuç kaynağı. Sportmonks'un yerini aldı.
+// MAÇ AKIŞI (RapidAPI) — FotMob tabanlı. Birincil canlı/fikstür/sonuç kaynağı.
+// 2026-12-02: sağlayıcı "FotMob" (host fotmob4); eski free-api-live-football-data
+// veri kümesini değiştirdi. Yol çevirisi ve yanıt uyarlaması: feed-provider.ts.
+// Çağıranlar eski yol adlarını kullanır (FOOTBALL_FEED_PROVIDER=legacy ile geri dönülür).
 // ============================================================================
 
 import { noteFeedQuota } from './feed-quota';
 import { isForeignMatchShape, createForeignHold } from './feed-schema';
+import { feedProvider, fotmob4Request, FEED_HOSTS } from './feed-provider';
 
-const HOST = 'free-api-live-football-data.p.rapidapi.com';
+const PROVIDER = feedProvider();
+const HOST = FEED_HOSTS[PROVIDER];
+/** Puan durumu gibi kendi isteğini atan modüller için. */
+export const FF_HOST = HOST;
+export const FF_PROVIDER = PROVIDER;
 /** Akış isteği başına üst sınır (ms). Normal yanıt ~1 sn; 8 sn üstü sağlayıcı arızasıdır. */
 export const FF_TIMEOUT_MS = Math.max(2000, Number(process.env.FOOTBALL_API_TIMEOUT_MS) || 8000);
 const BASE = `https://${HOST}`;
@@ -30,10 +37,16 @@ async function ffFetch(path: string): Promise<any | null> {
     console.error('[free-football] FOOTBALL_API_KEY missing');
     return null;
   }
+  // Yeni sağlayıcıda yol ve yanıt biçimi farklı: çevir, yanıtı eski gövdeye uyarla.
+  const req = PROVIDER === 'fotmob4' ? fotmob4Request(path) : null;
+  if (PROVIDER === 'fotmob4' && !req) {
+    console.error(`[free-football] ${path}: yeni sağlayıcıda karşılığı yok`);
+    return null;
+  }
   try {
     let res: Response | null = null;
     for (let tries = 0; tries < KEYS.length; tries++) {
-      res = await fetch(`${BASE}${path}`, {
+      res = await fetch(`${BASE}${req ? req.path : path}`, {
         headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': KEYS[keyIdx] },
         next: { revalidate: 0 },
         // 2026-09-23: RapidAPI asılı kalınca (502/hiç yanıt yok) her sayfa ve cron Vercel
@@ -51,6 +64,11 @@ async function ffFetch(path: string): Promise<any | null> {
       return null;
     }
     const json = await res.json();
+    if (req) {
+      const adapted = json?.error === true ? null : req.adapt(json);
+      if (adapted === null) console.error(`[free-football] ${path}: beklenmeyen yanıt ${JSON.stringify(json).slice(0, 200)}`);
+      return adapted;
+    }
     if (json?.status && json.status !== 'success') {
       console.error(`[free-football] ${path} status=${json.status}`);
       return null;
@@ -340,9 +358,10 @@ function normalize(m: any, leagues: Map<number, LeagueMeta>): FFMatch {
   return {
     id: m.id,
     leagueId: lid,
-    leagueName: LEAGUE_NAME_FIX[lid] || lm?.name || `League ${lid}`,
+    // _league: yeni sağlayıcının lig grubu (ad/ülke) — harita sezonluk id'yi çözemezse yedek.
+    leagueName: LEAGUE_NAME_FIX[lid] || lm?.name || m._league?.name || `League ${lid}`,
     leagueLogo: lm?.logo || FOTMOB_LEAGUE_LOGO(lid),
-    leagueCountry: LEAGUE_CCODE_FIX[lid] || lm?.ccode || '',
+    leagueCountry: LEAGUE_CCODE_FIX[lid] || lm?.ccode || m._league?.ccode || '',
     homeId: m.home?.id,
     homeName: m.home?.longName || m.home?.name || 'Unknown',
     homeLogo: FOTMOB_TEAM_LOGO(m.home?.id),
