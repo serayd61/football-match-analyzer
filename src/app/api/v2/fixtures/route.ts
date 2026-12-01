@@ -14,7 +14,9 @@ import { fallbackDay } from '@/lib/site/feed-fallback';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-const FOREIGN_HOLD_KEY = 'feed:foreign-hold';
+// v2 (2026-12-02): eski anahtar kendi kendini yenileyen bir döngüyle canlı kalıyordu
+// (aşağıdaki nota bakın); sağlayıcı değişince de bekleme sürdü. Yeni ad eski kaydı yok sayar.
+const FOREIGN_HOLD_KEY = 'feed:foreign-hold:v2';
 
 // ============================================================================
 // FETCH (Free API Live Football Data)
@@ -111,7 +113,11 @@ async function getFixturesHandler(request: NextRequest) {
     // Yabancı şema beklemesi örnekler arası Redis'te paylaşılır: başka bir örnek az önce
     // yabancı veri gördüyse bu istek akışa hiç gitmez (kota — bkz. feed-schema.ts).
     let holdFromRedis = false;
-    if (!feedForeignHoldActive()) {
+    // Bekleme bu istekten ÖNCE etkinse (bellekten ya da Redis'ten) bu istek akışa hiç sormaz;
+    // öyle bir istek beklemeyi Redis'e yeniden yazarsa süre her istekte uzar ve akış bir daha
+    // hiç yoklanmaz (2026-12-02: sağlayıcı değiştiği hâlde site "kaynak yok" demeye devam etti).
+    const holdBefore = feedForeignHoldActive();
+    if (!holdBefore) {
       try {
         if ((await getRedisClient().get(FOREIGN_HOLD_KEY)) != null) { holdFromRedis = true; tripFeedForeignHold(); }
       } catch { /* opsiyonel */ }
@@ -133,7 +139,7 @@ async function getFixturesHandler(request: NextRequest) {
       feedUnavailable = true;
       // Bu istek yabancı şemayı kendisi gördüyse beklemeyi diğer örneklere duyur.
       // Redis'ten okunan bekleme yeniden yazılmaz: süre dolunca tek bir yoklama yapılır.
-      if (feedForeignHoldActive() && !holdFromRedis) {
+      if (feedForeignHoldActive() && !holdBefore && !holdFromRedis) {
         try { await getRedisClient().set(FOREIGN_HOLD_KEY, '1', { ex: Math.round(FOREIGN_HOLD_MS / 1000) }); } catch { /* opsiyonel */ }
       }
       // Yedek (2026-10-18): motor tahminlerindeki günün maçları + football-data.org
