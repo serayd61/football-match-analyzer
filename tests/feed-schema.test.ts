@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isForeignMatchShape, isForeignStandingShape, isPoisonedStandingRows } from '../src/lib/data-sources/feed-schema';
+import { isForeignMatchShape, isForeignStandingShape, isPoisonedStandingRows, createForeignHold, FOREIGN_HOLD_MS } from '../src/lib/data-sources/feed-schema';
 
 // Gerçek yanıtlardan alınmış örnekler (2026-12-01, football-get-matches-by-date).
 const foreignMatch = {
@@ -48,4 +48,18 @@ test('sırasız ve puansız saklı tablo zehirli kopyadır', () => {
   // Sezon başı: herkes 0 puan ama sıralar dolu → zehirli değil.
   assert.equal(isPoisonedStandingRows([{ pos: 1, teamId: 1, name: 'A', pts: 0 }, { pos: 2, teamId: 2, name: 'B', pts: 0 }]), false);
   assert.equal(isPoisonedStandingRows([]), false);
+});
+
+test('yabancı şema beklemesi: süre boyunca etkin, dolunca yeniden yoklanır', () => {
+  let t = 1_000_000;
+  const hold = createForeignHold(() => t);
+  assert.equal(hold.active(), false);
+  hold.trip();
+  assert.equal(hold.active(), true);
+  t += FOREIGN_HOLD_MS - 1;
+  assert.equal(hold.active(), true);
+  t += 1;
+  assert.equal(hold.active(), false, 'süre dolunca akışa yeniden sorulur');
+  hold.trip(); hold.clear();
+  assert.equal(hold.active(), false);
 });

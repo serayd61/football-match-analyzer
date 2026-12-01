@@ -6,12 +6,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getOrSet, getRedisClient, CACHE_KEYS, CACHE_TTL } from '@/lib/cache/redis';
 import { withApiMiddleware, successResponse, Errors, RATE_LIMIT_PRESETS } from '@/lib/middleware/error-handler';
-import { getMatchesByDateStrict, FeedUnavailableError, FFMatch } from '@/lib/data-sources/free-football';
+import { getMatchesByDateStrict, FeedUnavailableError, FFMatch, feedForeignHoldActive, tripFeedForeignHold } from '@/lib/data-sources/free-football';
+import { FOREIGN_HOLD_MS } from '@/lib/data-sources/feed-schema';
 import { excludedLeagueIds, hiddenLeagueIds } from '@/lib/coverage/registry';
 import { fallbackDay } from '@/lib/site/feed-fallback';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
+
+const FOREIGN_HOLD_KEY = 'feed:foreign-hold';
 
 // ============================================================================
 // FETCH (Free API Live Football Data)
@@ -105,6 +108,14 @@ async function getFixturesHandler(request: NextRequest) {
     // boş + meta.feedUnavailable — istemci "veri kaynağı geçici olarak ulaşılamıyor" der.
     let feedUnavailable = false;
     let allFixturesRaw: ReturnType<typeof transformFixtures>;
+    // Yabancı şema beklemesi örnekler arası Redis'te paylaşılır: başka bir örnek az önce
+    // yabancı veri gördüyse bu istek akışa hiç gitmez (kota — bkz. feed-schema.ts).
+    let holdFromRedis = false;
+    if (!feedForeignHoldActive()) {
+      try {
+        if ((await getRedisClient().get(FOREIGN_HOLD_KEY)) != null) { holdFromRedis = true; tripFeedForeignHold(); }
+      } catch { /* opsiyonel */ }
+    }
     try {
       allFixturesRaw = await getOrSet(
         cacheKey,
@@ -120,6 +131,11 @@ async function getFixturesHandler(request: NextRequest) {
     } catch (e) {
       if (!(e instanceof FeedUnavailableError)) throw e;
       feedUnavailable = true;
+      // Bu istek yabancı şemayı kendisi gördüyse beklemeyi diğer örneklere duyur.
+      // Redis'ten okunan bekleme yeniden yazılmaz: süre dolunca tek bir yoklama yapılır.
+      if (feedForeignHoldActive() && !holdFromRedis) {
+        try { await getRedisClient().set(FOREIGN_HOLD_KEY, '1', { ex: Math.round(FOREIGN_HOLD_MS / 1000) }); } catch { /* opsiyonel */ }
+      }
       // Yedek (2026-10-18): motor tahminlerindeki günün maçları + football-data.org
       // skorları (büyük ligler). 60 sn önbellek: football-data 10 istek/dk.
       const fbKey = `${cacheKey}:fallback`;
