@@ -1,5 +1,8 @@
 """
-Sonuç deposu — Free API Live Football Data (FotMob) bitmiş maçlarını biriktirir.
+Sonuç deposu — maç akışından (FotMob id'li) bitmiş maçları biriktirir.
+2026-12-02: sağlayıcı RapidAPI "FotMob" (host fotmob4). Eski free-api-live-football-data
+~30 Kasım'da veri kümesini değiştirdi (id'ler başka uzayda, status düz metin); yeni API
+aynı FotMob maç/takım/lig id'lerini taşır. Geri dönüş: FOOTBALL_FEED_PROVIDER=legacy.
 Modelin eğitim verisi BU. Fikstürle takım ID'leri BİREBİR aynı (isim eşleştirme yok).
 Saf stdlib (urllib + json). Bağımlılık yok.
 
@@ -15,7 +18,10 @@ import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-HOST = "free-api-live-football-data.p.rapidapi.com"
+PROVIDER = "legacy" if os.environ.get("FOOTBALL_FEED_PROVIDER", "").strip().lower() == "legacy" else "fotmob4"
+HOST = {"fotmob4": "fotmob4.p.rapidapi.com",
+        "legacy": "free-api-live-football-data.p.rapidapi.com"}[PROVIDER]
+V1 = "/api/fotmob/v1"
 BASE = f"https://{HOST}"
 KEY = os.environ.get("FOOTBALL_API_KEY", "")
 STORE_PATH = os.environ.get("STORE_PATH", os.path.expanduser("~/.footy/results.jsonl"))
@@ -64,13 +70,34 @@ def _fetch(path: str, retries: int = 4):
             if e.code in (401, 403):
                 raise AuthError(
                     f"HTTP {e.code} — anahtar geçersiz YA DA bu endpoint planında yok. "
-                    "RapidAPI'de 'Free API Live Football Data' aboneliğini ve anahtarı kontrol et."
+                    f"RapidAPI'de {HOST} aboneliğini ve anahtarı kontrol et."
                 )
             raise
     raise RateLimited("429 tekrar denemeleri tükendi")
 
 
+def flatten_groups(groups) -> list:
+    """fotmob4 maç listesi lig gruplarına bölünmüş gelir → düz maç listesi."""
+    out = []
+    for g in groups or []:
+        if not isinstance(g, dict):
+            continue
+        for m in g.get("matches") or []:
+            if isinstance(m, dict) and m.get("id") is not None:
+                if m.get("leagueId") is None:
+                    m = dict(m, leagueId=g.get("id"))
+                out.append(m)
+    return out
+
+
 def matches_by_date(yyyymmdd: str):
+    if PROVIDER == "fotmob4":
+        iso = f"{yyyymmdd[:4]}-{yyyymmdd[4:6]}-{yyyymmdd[6:8]}"
+        j = _fetch(f"{V1}/match/list?date={iso}&timezone=UTC")
+        if not isinstance(j, list):
+            # Hata gövdesi ({"error":true,...}) boş gün sanılmasın.
+            raise RuntimeError(f"beklenmeyen yanıt ({iso}): {str(j)[:160]}")
+        return flatten_groups(j)
     j = _fetch(f"/football-get-matches-by-date?date={yyyymmdd}")
     resp = (j or {}).get("response") or {}
     return resp.get("matches") or []
@@ -79,7 +106,8 @@ def matches_by_date(yyyymmdd: str):
 def _norm(m: dict):
     """Bitmiş ve skoru olan maçı normalize et; değilse None."""
     st = m.get("status") or {}
-    if not st.get("finished"):
+    # Yabancı veri kümesinde status düz metindi ("Ended"): id'ler bizim değil → alma.
+    if not isinstance(st, dict) or not st.get("finished"):
         return None
     home = m.get("home") or {}
     away = m.get("away") or {}
@@ -111,15 +139,19 @@ def fetch_league_map() -> dict:
     """/football-get-all-leagues + popular -> {id: {name, ccode}} indirip kaydeder."""
     _check_key()
     out = {}
-    for path, key in (("/football-popular-leagues", "popular"),
-                      ("/football-get-all-leagues", "leagues")):
+    paths = ((f"{V1}/league/top", "popular"), (f"{V1}/league/all", "leagues")) if PROVIDER == "fotmob4" \
+        else (("/football-popular-leagues", "popular"), ("/football-get-all-leagues", "leagues"))
+    for path, key in paths:
         try:
             j = _fetch(path)
         except Exception as e:
             print(f"  [leagues] {path} atlandı: {e}")
             continue
-        resp = (j or {}).get("response") or {}
-        items = resp.get(key) or []
+        if PROVIDER == "fotmob4":
+            items = j if isinstance(j, list) else []   # düz liste / ülke→ligler grupları
+        else:
+            resp = (j or {}).get("response") or {}
+            items = resp.get(key) or []
         # bazı yanıtlar ülke->ligler şeklinde gruplanmış olabilir
         for it in items:
             if isinstance(it, dict) and "leagues" in it and isinstance(it["leagues"], list):
@@ -222,7 +254,7 @@ def test_one() -> int:
     ymd = (datetime.now(timezone.utc).date() - timedelta(days=1)).strftime("%Y%m%d")
     print(f"[store] tek deneme isteği: {ymd}")
     ms = matches_by_date(ymd)
-    finished = sum(1 for m in ms if (m.get("status") or {}).get("finished"))
+    finished = sum(1 for m in ms if isinstance(m.get("status"), dict) and m["status"].get("finished"))
     print(f"[store] ✓ ÇALIŞIYOR — {len(ms)} maç döndü ({finished} bitmiş).")
     if ms:
         print(f"[store] örnek leagueId: {ms[0].get('leagueId')}")
