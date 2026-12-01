@@ -42,3 +42,20 @@ export function isPoisonedStandingRows(rows: unknown): boolean {
   if (!Array.isArray(rows) || rows.length < 2) return false;
   return rows.every((r: any) => !Number(r?.pos) && !Number(r?.pts));
 }
+
+/**
+ * Yabancı şema görüldükten sonra akışa bir süre yeniden sormama kuralı (saf).
+ * Neden (2026-12-01): koruma başarısız yanıtı önbelleğe yazmadığı için her fikstür
+ * isteği sağlayıcıya yeniden gidiyordu (maç listesi + iki lig listesi çağrısı);
+ * aylık kota 25 Kasım'da aynı desenle bitmişti. Süre dolunca tek bir yoklama yapılır:
+ * sağlayıcı eski şemaya dönerse en geç FOREIGN_HOLD_MS sonra fark edilir.
+ */
+export const FOREIGN_HOLD_MS = 10 * 60_000;
+export function createForeignHold(now: () => number = () => Date.now(), ms: number = FOREIGN_HOLD_MS) {
+  let until = 0;
+  return {
+    active: () => now() < until,
+    trip: () => { until = now() + ms; },
+    clear: () => { until = 0; },
+  };
+}

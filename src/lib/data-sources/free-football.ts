@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { noteFeedQuota } from './feed-quota';
-import { isForeignMatchShape } from './feed-schema';
+import { isForeignMatchShape, createForeignHold } from './feed-schema';
 
 const HOST = 'free-api-live-football-data.p.rapidapi.com';
 /** Akış isteği başına üst sınır (ms). Normal yanıt ~1 sn; 8 sn üstü sağlayıcı arızasıdır. */
@@ -381,9 +381,16 @@ export async function getMatchesByDateStrict(date: string | Date): Promise<FFMat
   return list;
 }
 
+// Yabancı şema görüldükten sonra örnek içi bekleme: bu süre boyunca akışa sorulmaz.
+// Örnekler arası paylaşım (Redis) çağıranın işidir — bkz. /api/v2/fixtures.
+const foreignHold = createForeignHold();
+export const feedForeignHoldActive = (): boolean => foreignHold.active();
+export const tripFeedForeignHold = (): void => foreignHold.trip();
+
 /** null = kaynak cevap vermedi (hata); [] = gerçekten maç yok */
 async function fetchMatchesByDate(date: string | Date): Promise<FFMatch[] | null> {
   const param = /^\d{8}$/.test(String(date)) ? String(date) : toDateParam(date);
+  if (foreignHold.active()) return null; // lig listesi çağrıları da atlanır
   const [resp, leagues] = await Promise.all([
     ffFetch(`/football-get-matches-by-date?date=${param}`),
     getMergedLeagueMap(),
@@ -394,6 +401,7 @@ async function fetchMatchesByDate(date: string | Date): Promise<FFMatch[] | null
   // kaynak hatası say; çağıranlar son iyi kopyaya / yedeğe düşer (bkz. feed-schema.ts).
   if (isForeignMatchShape(matches)) {
     console.error(`[free-football] /football-get-matches-by-date ${param}: foreign schema (${matches.length} rows) — treated as unavailable`);
+    foreignHold.trip();
     return null;
   }
   const allowed = getAllowedIds();
@@ -410,6 +418,7 @@ export async function getMatchById(fixtureId: number, matchDate: string | Date):
 
 /** Şu an canlı olan maçlar (allowlist'te). */
 export async function getLiveMatches(): Promise<FFMatch[]> {
+  if (foreignHold.active()) return [];
   const [resp, leagues] = await Promise.all([
     ffFetch('/football-current-live'),
     getMergedLeagueMap(),
@@ -417,6 +426,7 @@ export async function getLiveMatches(): Promise<FFMatch[]> {
   const live = resp?.live || [];
   if (isForeignMatchShape(live) || isForeignMatchShape(resp?.matches)) {
     console.error('[free-football] /football-current-live: foreign schema — treated as empty');
+    foreignHold.trip();
     return [];
   }
   const allowed = getAllowedIds();
