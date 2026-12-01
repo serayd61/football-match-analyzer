@@ -26,7 +26,7 @@ export function feedQuotaNotice(q: FeedQuota | null | undefined, nowMs: number):
   const days = Math.max(0, (q.resetAtMs - nowMs) / 86_400_000);
   const level = q.remaining <= 0 ? 'out' : used >= FEED_QUOTA_ALARM ? 'alarm' : 'warn';
   const head = level === 'out' ? 'MAÇ AKIŞI KOTASI BİTTİ' : `Maç akışı kotası %${Math.round(used * 100)}`;
-  return { level, text: `${head}: ${q.remaining.toLocaleString('tr-TR')} / ${q.limit.toLocaleString('tr-TR')} istek kaldı, sıfırlanmaya ${days.toFixed(1)} gün (RapidAPI free-api-live-football-data).` };
+  return { level, text: `${head}: ${q.remaining.toLocaleString('tr-TR')} / ${q.limit.toLocaleString('tr-TR')} istek kaldı, sıfırlanmaya ${days.toFixed(1)} gün (RapidAPI maç akışı).` };
 }
 
 // Örnek başına en çok 10 dakikada bir yazılır: akış çağrısı başına Redis yazımı olmasın.

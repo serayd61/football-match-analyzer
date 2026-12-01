@@ -1,4 +1,5 @@
-import { ffKeys, ffNoteBadKey, FF_TIMEOUT_MS } from '@/lib/data-sources/free-football';
+import { ffKeys, ffNoteBadKey, FF_TIMEOUT_MS, FF_HOST, FF_PROVIDER } from '@/lib/data-sources/free-football';
+import { fotmob4Request } from '@/lib/data-sources/feed-provider';
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { getRedisClient } from '@/lib/cache/redis';
@@ -13,7 +14,7 @@ import { loadStandings, STANDINGS_KEEP_S, type StandingsEntry, type StandingsFet
 // the monthly quota ran out on 2026-11-25). Canonical league ids work here
 // (verified 2026-09-04 for 47, 42, 268), so no catalog lookup is needed.
 
-const HOST = 'free-api-live-football-data.p.rapidapi.com';
+const HOST = FF_HOST;
 
 export interface StandingRow {
   pos: number;
@@ -35,9 +36,12 @@ export interface StandingRow {
 async function fetchStandings(leagueId: number): Promise<StandingsFetch<StandingRow>> {
   // Anahtar zinciri free-football ile ortak (2026-09-17: FOOTBALL_API_KEY geçersiz kaldı).
   let res: Response | null = null;
+  const legacyPath = `/football-get-standing-all?leagueid=${leagueId}`;
+  // Yeni sağlayıcı (2026-12-02): yol ve gövde farklı, satır alanları aynı (idx/pts/scoresStr).
+  const req = FF_PROVIDER === 'fotmob4' ? fotmob4Request(legacyPath) : null;
   try {
     for (const key of ffKeys()) {
-      res = await fetch(`https://${HOST}/football-get-standing-all?leagueid=${leagueId}`, {
+      res = await fetch(`https://${HOST}${req ? req.path : legacyPath}`, {
         headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': key },
         // ISR ağacı: no-store burada sayfayı dinamiğe düşürür (bkz. tests/isr-anon-tree).
         next: { revalidate: 6 * 3600 },
@@ -53,7 +57,10 @@ async function fetchStandings(leagueId: number): Promise<StandingsFetch<Standing
   if (res) noteFeedQuota(res.headers);
   if (!res || !res.ok) { console.error(`[site/standings] ${leagueId} HTTP ${res?.status}`); return { ok: false, status: res?.status ?? null }; }
   const json = await res.json();
-  const list: any[] = json?.response?.standing || json?.standing || [];
+  const adapted = req ? req.adapt(json) : null;
+  // Yeni sağlayıcı tablosu olmayan lig için [] döner: hata say, son iyi tablo kalsın.
+  if (req && !adapted) { console.error(`[site/standings] ${leagueId}: tablo yok`); return { ok: false, status: null }; }
+  const list: any[] = adapted?.standing || json?.response?.standing || json?.standing || [];
   // Yabancı veri kümesi (2026-11-30): eski lig id'siyle başka ligin tablosu geliyor
   // (leagueid=47 → İsrail ligi). Kaynak hatası say; Redis'teki son iyi tablo kalır.
   if (isForeignStandingShape(list)) {
