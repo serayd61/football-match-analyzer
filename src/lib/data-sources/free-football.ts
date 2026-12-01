@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { noteFeedQuota } from './feed-quota';
+import { isForeignMatchShape } from './feed-schema';
 
 const HOST = 'free-api-live-football-data.p.rapidapi.com';
 /** Akış isteği başına üst sınır (ms). Normal yanıt ~1 sn; 8 sn üstü sağlayıcı arızasıdır. */
@@ -389,6 +390,12 @@ async function fetchMatchesByDate(date: string | Date): Promise<FFMatch[] | null
   ]);
   if (resp === null) return null;
   const matches = resp?.matches || [];
+  // Yabancı veri kümesi (2026-11-30): id'ler ve durum alanı bizimkilerle uyuşmuyor →
+  // kaynak hatası say; çağıranlar son iyi kopyaya / yedeğe düşer (bkz. feed-schema.ts).
+  if (isForeignMatchShape(matches)) {
+    console.error(`[free-football] /football-get-matches-by-date ${param}: foreign schema (${matches.length} rows) — treated as unavailable`);
+    return null;
+  }
   const allowed = getAllowedIds();
   return matches
     .filter((m: any) => (allowed ? allowed.has(m.leagueId) : true))
@@ -408,6 +415,10 @@ export async function getLiveMatches(): Promise<FFMatch[]> {
     getMergedLeagueMap(),
   ]);
   const live = resp?.live || [];
+  if (isForeignMatchShape(live) || isForeignMatchShape(resp?.matches)) {
+    console.error('[free-football] /football-current-live: foreign schema — treated as empty');
+    return [];
+  }
   const allowed = getAllowedIds();
   return live
     .filter((m: any) => (allowed ? allowed.has(m.leagueId) : true))

@@ -3,6 +3,7 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { getRedisClient } from '@/lib/cache/redis';
 import { noteFeedQuota } from '@/lib/data-sources/feed-quota';
+import { isForeignStandingShape, isPoisonedStandingRows } from '@/lib/data-sources/feed-schema';
 import { leagueBySlug } from './leagues';
 import { loadStandings, STANDINGS_KEEP_S, type StandingsEntry, type StandingsFetch } from './standings-cache';
 
@@ -53,6 +54,12 @@ async function fetchStandings(leagueId: number): Promise<StandingsFetch<Standing
   if (!res || !res.ok) { console.error(`[site/standings] ${leagueId} HTTP ${res?.status}`); return { ok: false, status: res?.status ?? null }; }
   const json = await res.json();
   const list: any[] = json?.response?.standing || json?.standing || [];
+  // Yabancı veri kümesi (2026-11-30): eski lig id'siyle başka ligin tablosu geliyor
+  // (leagueid=47 → İsrail ligi). Kaynak hatası say; Redis'teki son iyi tablo kalır.
+  if (isForeignStandingShape(list)) {
+    console.error(`[site/standings] ${leagueId}: foreign schema (${list.length} rows) — treated as unavailable`);
+    return { ok: false, status: null };
+  }
   const rows = list
     .map((r) => {
       const [gf, ga] = String(r.scoresStr || '0-0').split('-').map((x: string) => Number(x) || 0);
@@ -91,7 +98,7 @@ async function loadFromStore(leagueId: number): Promise<StandingRow[]> {
     now: () => Date.now(),
     read: async (id) => {
       const [entry, miss] = await Promise.all([redis.get<StandingsEntry<StandingRow>>(entryKey(id)), redis.get(missKey(id))]);
-      return { entry: entry && Array.isArray(entry.rows) ? entry : null, miss: miss != null };
+      return { entry: entry && Array.isArray(entry.rows) && !isPoisonedStandingRows(entry.rows) ? entry : null, miss: miss != null };
     },
     write: async (id, entry) => { await redis.set(entryKey(id), entry, { ex: STANDINGS_KEEP_S }); },
     markMiss: async (id, seconds) => { await redis.set(missKey(id), '1', { ex: seconds }); },
