@@ -34,6 +34,15 @@ class ParseTests(unittest.TestCase):
         self.assertIsNone(parse_stats({"response": {"stats": [{"title": "x", "stats": [{"title": "Expected goals (xG)", "stats": [None, None]}]}]}}))
         self.assertIsNone(parse_stats(None))
 
+    def test_fotmob4_shape(self):
+        # 2026-12-02 gerçek yanıt (match/details/stats?match_id=5795539) kısaltılmış: zarf yok, dönem sözlüğü.
+        payload = {"stats": {"All": {"stats": [{"title": "Top stats", "key": "top_stats", "stats": [
+            {"title": "Ball possession", "stats": [46, 54]},
+            {"title": "Expected goals (xG)", "key": "expected_goals", "stats": ["2.03", "1.08"]}]}]},
+            "FirstHalf": {"stats": [{"title": "Top stats", "stats": [{"title": "Expected goals (xG)", "stats": ["0.50", "0.40"]}]}]}}}
+        self.assertEqual(parse_stats(payload), (2.03, 1.08))
+        self.assertIsNone(parse_stats([]))   # istatistiği olmayan maç
+
 
 class MergeTests(unittest.TestCase):
     def test_feed_overrides_understat_and_counts(self):

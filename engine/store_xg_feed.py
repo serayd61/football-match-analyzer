@@ -23,9 +23,7 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timedelta, timezone
 
-from store import STORE_PATH, _parse_dt, ResultStore
-
-HOST = "free-api-live-football-data.p.rapidapi.com"
+from store import STORE_PATH, _parse_dt, ResultStore, HOST, PROVIDER, V1
 XG_FEED_PATH = os.environ.get("XG_FEED_PATH", os.path.join(os.path.dirname(STORE_PATH) or ".", "xg_feed.jsonl"))
 MISS_PATH = XG_FEED_PATH + ".missing.json"
 # Site kapsamı (src/lib/model-coverage.ts COVERED_IDS + Süper Lig 71). Env ile genişletilebilir.
@@ -54,7 +52,13 @@ def _key():
 
 def parse_stats(payload) -> tuple | None:
     """Akış yanıtından (home_xg, away_xg). Bulunamazsa None."""
-    groups = ((payload or {}).get("response") or {}).get("stats") or []
+    payload = payload if isinstance(payload, dict) else {}   # istatistiği olmayan maç: []
+    stats = (payload.get("response") or {}).get("stats")
+    if stats is None:
+        stats = payload.get("stats")                       # fotmob4: zarf yok
+    if isinstance(stats, dict):                            # fotmob4: {"All": {"stats": [...]}, "FirstHalf": …}
+        stats = (stats.get("All") or {}).get("stats")
+    groups = stats if isinstance(stats, list) else []
     for g in groups:
         for s in g.get("stats") or []:
             if str(s.get("title", "")).strip().lower().startswith("expected goals (xg)"):
@@ -69,7 +73,8 @@ def parse_stats(payload) -> tuple | None:
 
 def fetch_stats(match_id: int, key: str, retries: int = 2):
     """→ ('ok', (h, a)) | ('none', None) | ('error', msg)"""
-    url = f"https://{HOST}/football-get-match-all-stats?eventid={match_id}"
+    url = (f"https://{HOST}{V1}/match/details/stats?match_id={match_id}" if PROVIDER == "fotmob4"
+           else f"https://{HOST}/football-get-match-all-stats?eventid={match_id}")
     req = urllib.request.Request(url, headers={"x-rapidapi-key": key, "x-rapidapi-host": HOST})
     for attempt in range(retries + 1):
         try:
