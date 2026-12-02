@@ -21,7 +21,7 @@
 # Aktif sürüm motorun /status'undan okunur (yoksa ACTIVE_MODEL env, o da yoksa dc-1.0).
 # Kaynak kopyası: engine/deploy/engine-sync.py (Hetzner: /opt/football-match-analyzer/engine-sync.py).
 # ============================================================================
-import json, os, sys, time, urllib.request, urllib.error
+import json, os, re, sys, time, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timedelta, timezone
 
 SITE = 'https://footballanalytics.pro'
@@ -49,6 +49,18 @@ def load_env(path):
 
 def log(msg):
     print(f"[{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {msg}", flush=True)
+
+
+def parse_ts(s):
+    """ISO zaman damgası → datetime. Sunucu Python 3.10: fromisoformat kesirde yalnız 3 ya da 6
+    basamak kabul eder; Supabase sondaki sıfırı atar ('…27.76026+00:00', 5 basamak) → ValueError.
+    28 Kas 2026 16:05'te yazılan parti böyle bir damga taşıdı ve betik 3 gün boyunca her saat
+    burada durdu (4 Kas'ta da aynısı olmuştu). Kesir 6 basamağa tamamlanır/kırpılır."""
+    s = s.replace('Z', '+00:00')
+    m = re.match(r'^(.*T\d\d:\d\d:\d\d)\.(\d+)(.*)$', s)
+    if m:
+        s = f"{m.group(1)}.{(m.group(2) + '000000')[:6]}{m.group(3)}"
+    return datetime.fromisoformat(s)
 
 
 def http(url, data=None, headers=None, timeout=120, retries=3):
@@ -88,7 +100,7 @@ def plan_fixtures(fixtures, existing, now, freeze_h=FREEZE_H, refresh_h=REFRESH_
     → (liste, {'new','refresh','freeze','frozen','fresh'} sayımları). Saf; test edilir."""
     out, n = [], {'new': 0, 'refresh': 0, 'freeze': 0, 'frozen': 0, 'fresh': 0}
     for fid, f in fixtures.items():
-        ko = datetime.fromisoformat(f['date'].replace('Z', '+00:00'))
+        ko = parse_ts(f['date'])
         up = existing.get(fid)
         far = (ko - now) > timedelta(hours=freeze_h)
         if up is None:
@@ -132,7 +144,7 @@ def main():
             ko = f.get('date')
             if not ko or f.get('status') == 'FT':
                 continue
-            if datetime.fromisoformat(ko.replace('Z', '+00:00')) <= now + timedelta(minutes=30):
+            if parse_ts(ko) <= now + timedelta(minutes=30):
                 continue  # başlamış/başlamak üzere: pre-match tahmin yazılmaz
             fixtures[f['id']] = f
     if not fixtures:
@@ -144,13 +156,13 @@ def main():
     existing = {}; off = 0
     while True:
         req = urllib.request.Request(
-            f"{sb_url}/rest/v1/engine_predictions?select=fixture_id,updated_at&model_version=eq.{active}&kickoff=gte.{kos[0]}&kickoff=lte.{kos[-1]}",
+            f"{sb_url}/rest/v1/engine_predictions?select=fixture_id,updated_at&model_version=eq.{active}&kickoff=gte.{urllib.parse.quote(kos[0])}&kickoff=lte.{urllib.parse.quote(kos[-1])}",
             headers={'apikey': sb_key, 'Authorization': f'Bearer {sb_key}', 'Range-Unit': 'items', 'Range': f'{off}-{off + 999}'})
         with urllib.request.urlopen(req, timeout=60) as r:
             page = json.loads(r.read().decode())
         for x in page:
             u = x.get('updated_at')
-            existing[int(x['fixture_id'])] = datetime.fromisoformat(u.replace('Z', '+00:00')) if u else now - timedelta(days=30)
+            existing[int(x['fixture_id'])] = parse_ts(u) if u else now - timedelta(days=30)
         if len(page) < 1000:
             break
         off += 1000
