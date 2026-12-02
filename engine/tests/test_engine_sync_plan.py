@@ -7,6 +7,18 @@ spec = importlib.util.spec_from_file_location("engine_sync", os.path.join(HERE, 
 es = importlib.util.module_from_spec(spec); spec.loader.exec_module(es)
 
 
+class ParseTsTests(unittest.TestCase):
+    def test_fraction_lengths(self):
+        # Supabase sondaki sıfırı atar: 5 (ve 4, 1) basamaklı kesir Python 3.10'da fromisoformat'ı düşürür.
+        want = datetime(2026, 11, 28, 16, 5, 27, 760260, tzinfo=timezone.utc)
+        self.assertEqual(es.parse_ts('2026-11-28T16:05:27.76026+00:00'), want)
+        self.assertEqual(es.parse_ts('2026-11-28T16:05:27.760260Z'), want)
+        self.assertEqual(es.parse_ts('2026-11-04T14:33:14.0581+00:00').microsecond, 58100)
+        self.assertEqual(es.parse_ts('2026-12-02T19:30:00.000Z'), datetime(2026, 12, 2, 19, 30, tzinfo=timezone.utc))
+        self.assertEqual(es.parse_ts('2026-12-02T19:30:00Z'), datetime(2026, 12, 2, 19, 30, tzinfo=timezone.utc))
+        self.assertEqual(es.parse_ts('2026-12-02T19:30:00.1234567+00:00').microsecond, 123456)
+
+
 class PlanTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 11, 4, 14, 0, tzinfo=timezone.utc)
