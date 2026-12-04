@@ -353,6 +353,7 @@
       "note": "Il parere dell'IA è indipendente dalla previsione statistica del modello; se divergono, è un avvertimento, non un punto di forza.",
       "agentsLine": "{ratio} agenti concordi",
       "historyLine": "il {pct}% di {n} partite simili è andato in questa direzione",
+      "verdictRecord": "il {pct}% di {n} verdetti passati comparabili era corretto",
       "conflictTitle": "Agenti divisi su questo mercato",
       "conflictBody": "Su {market} il voto degli agenti propende per {agentSel} ({pct}% di fiducia, {ratio} agenti) mentre il consenso qui sopra dice {consensusSel}. Nessun verdetto congiunto: mercato da considerare conteso.",
       "noFav": "Nessun favorito"

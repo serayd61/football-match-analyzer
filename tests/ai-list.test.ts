@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiMarketCode, aiSelCode, agentsShort, toAiListFlag } from '@/lib/site/ai-list';
+import { aiMarketCode, aiSelCode, agentsShort, toAiListFlag, measuredVerdict, stripVerdictClaims, VERDICT_RECORD } from '@/lib/site/ai-list';
 
 // Satır altı AI özeti (24 Eki): unified_analysis JSON yollarından yerelden bağımsız kodlara.
 test('ai-list: üretimdeki pazar/seçim değerleri kodlanır', () => {
@@ -30,7 +30,7 @@ test('ai-list: satır → bayrak (karar var)', () => {
   const f = toAiListFlag({ b_market: 'Over/Under 2.5', b_sel: 'Over', b_conf: '69.3', v_market: 'OU', v_sel: 'Over', v_conf: 79, v_agents: '2/3 ajan aynı fikirde' });
   assert.equal(f.verdict, true);
   assert.deepEqual(f.pick, { market: 'ou25', sel: 'over', conf: 69 });
-  assert.deepEqual(f.agent, { market: 'ou25', sel: 'over', conf: 79, agents: '2/3' });
+  assert.deepEqual(f.agent, { market: 'ou25', sel: 'over', conf: 54, agents: '2/3' }); // 79 puan → ölçülen isabet %54
 });
 
 test('ai-list: karar yok → verdict false, agent null; bestBet yine okunur', () => {
@@ -59,4 +59,19 @@ test('verdictConflicts: aynı pazarda konsensüsten farklı seçim çelişkidir'
   assert.deepEqual(historyShort("120 benzer maçın %68'inde bu yönde"), { n: 120, pct: 68 });
   assert.equal(historyShort(null), null);
   assert.equal(historyShort('no history'), null);
+});
+
+test('ajan kararı: ham puan yerine o dilimin ölçülen isabeti gösterilir', () => {
+  assert.deepEqual(measuredVerdict(95), { pct: 65, n: 78 });
+  assert.deepEqual(measuredVerdict(90), { pct: 65, n: 78 });
+  assert.deepEqual(measuredVerdict(89), { pct: 54, n: 449 });
+  assert.deepEqual(measuredVerdict('60'), { pct: 54, n: 449 });
+  assert.deepEqual(measuredVerdict(null), { pct: 54, n: 449 });
+  // hiçbir dilim ham puanın üstünde bir sayı göstermez
+  assert.ok(measuredVerdict(95).pct < VERDICT_RECORD.top.minScore);
+  assert.equal(
+    stripVerdictClaims("3/3 ajan aynı yönde. Tartışma yok. Tarih konuşuyor: 33 benzer maçın %70'u bu sonucu verdi. Bu sonuç GÜVENLİ. Karar verildi. Tarihsel veri bu tahmini güçlendiriyor."),
+    "3/3 ajan aynı yönde. Tartışma yok. Tarih konuşuyor: 33 benzer maçın %70'u bu sonucu verdi.",
+  );
+  assert.equal(stripVerdictClaims(null), '');
 });
