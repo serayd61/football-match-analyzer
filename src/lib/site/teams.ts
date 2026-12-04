@@ -16,6 +16,21 @@ import type { SiteLeague } from './leagues';
 export interface TeamSeed { id: number; name: string; league: SiteLeague; n: number; /** son OYNANMIŞ maçın başlama zamanı (ISO) — sitemap lastmod; gelecek fikstür sayılmaz (2026-11-01) */ lastPlayed?: string | null }
 export interface TeamEntry extends TeamSeed { slug: string; crest: string }
 
+/**
+ * Kulübün "ev" ligi (2026-11-21). Dizin eskiden kulübün EN SON satırının ligini alıyordu;
+ * o hafta Avrupa'da oynayan kulüp (Galatasaray, Fenerbahçe, FC Midtjylland) "Champions
+ * League" / "Conference League" etiketiyle çıkıyor, sayfası kupa tablosunu gösteriyor ve
+ * /teams dizininde kendi liginden düşüyordu. Kural: iç lig satırı kıta kupası satırını
+ * her zaman geçer; aynı türde daha yeni satır kazanır (lig değiştiren kulüp yeni ligini
+ * alır). Yalnız kupa satırı olan kulüp (kapsam dışı ligden) kupada kalır.
+ */
+export const isContinentalCup = (l: SiteLeague) => l.ccode === 'INT';
+export function isBetterHomeLeague(cur: { league: SiteLeague; at: string }, next: { league: SiteLeague; at: string }): boolean {
+  const curCup = isContinentalCup(cur.league), nextCup = isContinentalCup(next.league);
+  if (curCup !== nextCup) return curCup;
+  return next.at >= cur.at;
+}
+
 export const teamCrest = (id: number) => `https://images.fotmob.com/image_resources/logo/teamlogo/${id}.png`;
 
 export function buildTeamIndex(seeds: TeamSeed[]): TeamEntry[] {

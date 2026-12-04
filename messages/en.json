@@ -1656,6 +1656,7 @@
       "lockedLead": "Each match page shows the facts that are public: standings, form and head-to-head. The model's 1X2 probabilities, expected goals, confidence and risk label are published for members before kick-off.",
       "recentH": "Recent results",
       "recentSub": "Final scores from the last three days. The settled record is on the performance page.",
+      "recentMoreH": "Earlier results",
       "moreNav": "More",
       "linkLeagues": "League pages: tables and settled record",
       "linkMethod": "How the model works",

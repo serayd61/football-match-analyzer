@@ -6,12 +6,13 @@ import { idsForLeague } from './results';
 import { resolveOfficialVersion, officialFilter } from './official';
 import { resolveLeague } from './leagues';
 import { publicMatchView, type PublicMatch } from './match-public';
-import { buildTeamIndex, type TeamEntry, type TeamSeed } from './teams';
+import { buildTeamIndex, isBetterHomeLeague, type TeamEntry, type TeamSeed } from './teams';
 import { fetchAllRows } from './page-all';
 
 // Server-side reads for the team pages (SEO Faz 1b). The index comes from the
 // engine rows of the covered leagues: every club that played or is scheduled
-// in the window below, with the league of its most recent row. Refreshed hourly.
+// in the window below, with its home league (teams.ts isBetterHomeLeague: a domestic
+// row beats a continental-cup row, then the most recent row wins). Refreshed hourly.
 
 const INDEX_PAST_DAYS = 200, INDEX_FUTURE_DAYS = 60;
 const TEAM_PAST_DAYS = 365, TEAM_FUTURE_DAYS = 45;
@@ -29,7 +30,7 @@ export const listTeams = unstable_cache(
       .order('kickoff', { ascending: false })
       .range(from, to), { maxPages: 12 });
     const ctx = await loadContext();
-    const seeds = new Map<number, TeamSeed & { last: string }>();
+    const seeds = new Map<number, TeamSeed & { last: string; leagueAt: string }>();
     for (const r of (data || []) as Array<{ league_id: number | null; league_name: string | null; home_id: number | null; home_name: string | null; away_id: number | null; away_name: string | null; kickoff: string }>) {
       const league = resolveLeague(r.league_name, r.league_id, r.league_id != null ? ctx.catalog.get(Number(r.league_id))?.ccode : null);
       if (!league) continue;
@@ -37,17 +38,18 @@ export const listTeams = unstable_cache(
         if (!id || !name) continue;
         const cur = seeds.get(id);
         const playedAt = Date.parse(r.kickoff) < now ? r.kickoff : null;
-        if (!cur) seeds.set(id, { id, name, league, n: 1, last: r.kickoff, lastPlayed: playedAt });
+        if (!cur) seeds.set(id, { id, name, league, n: 1, last: r.kickoff, leagueAt: r.kickoff, lastPlayed: playedAt });
         else {
           cur.n++;
-          if (r.kickoff >= cur.last) { cur.last = r.kickoff; cur.name = name; cur.league = league; }
+          if (r.kickoff >= cur.last) { cur.last = r.kickoff; cur.name = name; }
+          if (isBetterHomeLeague({ league: cur.league, at: cur.leagueAt }, { league, at: r.kickoff })) { cur.league = league; cur.leagueAt = r.kickoff; }
           if (playedAt && (!cur.lastPlayed || playedAt > cur.lastPlayed)) cur.lastPlayed = playedAt;
         }
       }
     }
-    return buildTeamIndex([...seeds.values()].map(({ last: _l, ...s }) => s));
+    return buildTeamIndex([...seeds.values()].map(({ last: _l, leagueAt: _a, ...s }) => s));
   },
-  ['site-teams-v2'],
+  ['site-teams-v3'], // v3 (2026-11-21): ev ligi kuralı; eski önbellek kupa etiketli kulüpleri taşıyordu
   { revalidate: REVALIDATE.performance },
 );
 
