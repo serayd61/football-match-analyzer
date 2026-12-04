@@ -30,7 +30,7 @@ import { REGISTER_HREF, SIGNIN_HREF } from '@/lib/site/auth-links';
 // prediction / X maçı tahmini" → başlık tahmin dilinde, gövdede sıradaki maçın
 // model tercih yönü (rakamsız, PublicMatch.lean) ve fikstürde satır başı tercih.
 // ============================================================================
-export const revalidate = 1800;
+export const revalidate = 3600;
 
 type Params = { locale: string; slug: string };
 

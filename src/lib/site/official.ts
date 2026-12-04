@@ -65,7 +65,7 @@ async function siteActiveRow(): Promise<ActiveVersionRow | null> {
       return r?.version ? { version: String(r.version), params: (r.params ?? {}) as Record<string, unknown> } : null;
     },
     ['site-official-version-v2'],
-    { revalidate: 60 },
+    { revalidate: 3600 },
   );
   return read();
 }

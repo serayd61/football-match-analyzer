@@ -20,7 +20,7 @@ const load = unstable_cache(
     return freeFromPosts((data ?? []) as FreePostRow[], today, yesterday);
   },
   ['site-free-today-v1'],
-  { revalidate: 300 },
+  { revalidate: 3600 },
 );
 
 /** Bugünün listesi + kapının açtığı maçlar. Okuma hatasında boş (kapı kapalı kalır). */
@@ -57,7 +57,7 @@ const loadLegs = unstable_cache(
     return [...out.values()];
   },
   ['site-free-today-legs-v1'],
-  { revalidate: 300 },
+  { revalidate: 3600 },
 );
 
 /** Bugünün ücretsiz maçlarının yayınlanan seçimleri. Bulunamayan maç listede yer almaz. */

@@ -21,7 +21,7 @@ import { routing } from '@/i18n/routing';
 
 // 5 dakika: "bugünün maçları" ön izlemesi ve karne sayıları; motor saatlik
 // yazar, veri katmanı zaten unstable_cache ile 300–3600 sn önbellekli.
-export const revalidate = 300;
+export const revalidate = 3600;
 
 // Dört dil build'de üretilir (ilk ziyaret MISS yemez). Bkz. matches/[slug]:
 // generateStaticParams tanımlanmazsa Next 14 `revalidate`'i yok sayar.

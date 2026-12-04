@@ -17,7 +17,7 @@ import PublicMatchList from '@/components/site/PublicMatchList';
 // match page (/matches/{slug}), where the model's settled verdict is shown. No
 // session read, no model figure → ISR. Before this, settled match pages dropped
 // out of the sitemap after 14 days and nothing on the site linked to them.
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) => SITE_LEAGUES.map((l) => ({ locale, slug: l.slug })));

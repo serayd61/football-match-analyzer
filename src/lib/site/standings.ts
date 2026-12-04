@@ -96,7 +96,7 @@ const memo = new Map<number, { at: number; rows: Promise<StandingRow[]> }>();
 const loadCached = unstable_cache(
   async (leagueId: number): Promise<StandingRow[]> => loadFromStore(leagueId),
   ['site-standings-v2'],
-  { revalidate: 15 * 60 },
+  { revalidate: 60 * 60 },
 );
 
 async function loadFromStore(leagueId: number): Promise<StandingRow[]> {
