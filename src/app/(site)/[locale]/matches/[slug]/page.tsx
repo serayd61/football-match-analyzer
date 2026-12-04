@@ -25,10 +25,10 @@ import { ANON_ACCESS } from '@/lib/site/access-state';
 // okur, HTML önbelleğinden bağımsız.
 // ============================================================================
 
-// 5 dakika: maç öncesi durum. Canlı skor bu sayfada zaten gösterilmiyor
+// 1 saat (2026-12-04, Vercel ISR Writes maliyeti): maç öncesi durum. Canlı skor bu sayfada zaten gösterilmiyor
 // (yalnız "yaklaşan" / "sonuçlandı"), veri katmanı da unstable_cache ile
 // 300–3600 sn önbellekli — ISR onun üstüne biner.
-export const revalidate = 300;
+export const revalidate = 3600;
 
 // Ölçülmüş (2026-11-08, yerel üretim derlemesi): Next 14'te dinamik segmentli
 // bir rota `generateStaticParams` TANIMLAMAZSA `revalidate` yok sayılır ve yanıt

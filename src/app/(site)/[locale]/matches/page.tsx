@@ -15,7 +15,7 @@ import { REGISTER_HREF, SIGNIN_HREF } from '@/lib/site/auth-links';
 // 7 gününün fikstürü + son 3 günün sonuçları, her satır /matches/{slug} ön
 // izlemesine gider. Üyelik gerekmez, oturum okunmaz → ISR (15 dk). Model
 // olasılıkları burada yok; /predictions akışı ve paywall aynen kalır.
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'matches.hub' });

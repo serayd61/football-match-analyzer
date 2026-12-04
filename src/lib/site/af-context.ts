@@ -121,5 +121,5 @@ export const getAfContext = unstable_cache(
     return toCtx(row);
   },
   ['site-af-context-v1'],
-  { revalidate: 5 * 60 },
+  { revalidate: 60 * 60 },
 );

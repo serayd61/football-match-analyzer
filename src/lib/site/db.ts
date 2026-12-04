@@ -27,8 +27,8 @@ export function db(): SupabaseClient {
 export const ODDS_TAG = 'site-odds';
 
 export const REVALIDATE = {
-  fixtures: 15 * 60,
-  results: 5 * 60,
+  fixtures: 60 * 60,
+  results: 60 * 60,
   performance: 60 * 60,
 } as const;
 

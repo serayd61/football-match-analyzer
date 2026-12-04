@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { getPrediction } from '@/lib/site/predictions';
 
 export const runtime = 'nodejs';
-export const revalidate = 900;
+export const revalidate = 3600;
 
 const INK = '#14262b', MUTED = '#5c6c70', ACCENT = '#ac5a0a', VOID = '#808b8e', BG = '#f6f7f5', LINE = '#d6dcd9';
 
