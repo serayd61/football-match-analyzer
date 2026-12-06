@@ -108,7 +108,7 @@ _elo_cache: Dict[Any, Any] = {}
 def _elo_ratings(league_id: int, ref_ord: int, elo_raw: Dict[str, Any]):
     """params.elo → (ayarlar, puanlar, oynanan_maç) ya da None (lig hiçbir havuzun üst kademesi değil).
     (havuz, gün, ayar) başına önbellek; depo yenilenince _fit_cache ile birlikte boşalır."""
-    pool = ELO.pool_for(league_id, elo_raw, store.resolve)
+    pool = ELO.pool_for(league_id, elo_raw, store.resolve, allow_auto=not _is_cup_pool(league_id))
     if pool is None:
         return None
     cfg = ELO.settings(elo_raw)

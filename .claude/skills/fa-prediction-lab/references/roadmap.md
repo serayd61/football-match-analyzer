@@ -22,6 +22,8 @@ piyasa olasılığını bağımsız modele girdi yapmak; "AI-powered" iddiası.
 
 **2026-11-14 güncellemesi:** kendi Elo'muz (iki kademeli havuz) kapıyı geçti (scoreboard §10, ΔLL −0.0151). #1'in Elo kısmı artık Club Elo'ya bağlı değil; sıradaki iş bunu gölge sürüme (`dc-1.4-elo`) taşımak — FotMob deposuna ikinci kademe sonuçları ya da FD.co.uk→FotMob ad eşlemesi gerekir. #7 (kadro istihbaratı) için tavan ölçüldü: açılış→kapanış farkı 0.003 LL; öncelik düşürüldü. Kadro piyasa değeri (sezon başı önceli) ölçülmedi.
 
+**2026-12-06 güncellemesi:** canlı denetim: resmi sürüm hâlâ dc-1.0 (n=2.176 kapanış ⨝: model LL 0,986 / piyasa 0,962). dc-1.4-elo gölgesi 3 ligde ~40 satır/hafta üretiyordu, kapı hiç karar veremiyordu → `elo.auto_pool` eklendi (DEPLOY.md). Sıradaki: 4 hafta gölge sonucu, sonra dinamik güç (§11) aynı yoldan.
+
 ## Haftalık döngü (2026-09-07'den itibaren)
 
 Her aday şu yoldan geçer; hiçbir adım otomatik terfi etmez:

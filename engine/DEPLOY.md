@@ -465,3 +465,35 @@ dışlar). Ayrıca izlenecek: model–piyasa <5 puan diliminde LL (backtest'te +
 Ü/A–KG'nin değişmemesi (toplam gol korunuyor, fark beklenmez).
 Geri alma: sürüm satırını `retired` yap; kod dc-1.0'a dokunmuyor.
 
+
+## Ek (2026-12-06) — dc-1.4-elo bütün liglere: `auto_pool`
+
+Sorun: `params.elo.pools` yalnız 5 ligde tanımlı. Canlıda Bundesliga (938366) ve Ligue 1'in yeni
+mevsimlik id'leri kanonik 54/53'e inmiyor, bu yüzden 20 Kas → 6 Ara arası gölge yalnız PL, LaLiga
+ve Serie A'da 97 satır üretti. Haftalık kapı ≥600 eşleştirilmiş satır istediği için sürüm hiçbir
+zaman karar alamıyordu.
+
+Çözüm: `params.elo.auto_pool: true` → açık havuzu olmayan lig kendi tek kademeli havuzunu alır.
+Açık havuz varsa önceliklidir (5 ligde iki kademeli davranış aynı kalır). Kupalar (`CUP_POOL`)
+hariç tutulur. Kademesiz Elo backtest'te de kapıyı geçti (−0,0091, `reports/backtest-own-elo.md`).
+`auto_pool` yoksa ya da `true` dışında bir değerse çıktı birebir eskisi gibi.
+
+1) Kod: `cd /opt/football-match-analyzer && git pull && sudo systemctl restart footy-predict`
+2) Sürüm satırına bayrağı ekle (yalnız gölge; site etkilenmez):
+
+```sql
+update engine_model_versions
+   set params = jsonb_set(params, '{elo,auto_pool}', 'true'::jsonb)
+ where version = 'dc-1.4-elo';
+insert into engine_learning_log (layer, action, subject, after, actor, note)
+values ('version', 'propose', 'dc-1.4-elo', '{"elo":{"auto_pool":true}}'::jsonb, 'admin',
+        'elo.auto_pool=true: gölge bütün liglere (kupalar hariç)');
+```
+3) `curl -s -X POST 127.0.0.1:8000/reload` → bir sonraki `/predict` koşusunda `dc-1.4-elo` satır
+   sayısı `dc-1.0`'a yaklaşmalı; kalan `elo_too_few_matches` atlamaları yeni sağlayıcı id'li ligleri
+   gösterir.
+4) Gürültü azaltma (öneri): sıfıra yakın kazanç ölçülen gölgeler emekliye ayrılabilir —
+   `dc-1.1-lvl` (ΔLL −0,0001, n=6.345) ve `dc-1.3-ctx` (+0,0005, n=3.617). `dc-1.2-cal`
+   kararsız (+0,0019 ± 0,0024); 1X2'yi değiştirmiyor, Ü/A–KG için izlemede kalabilir.
+
+Geri alma: bayrağı sil (`params #- '{elo,auto_pool}'`) ve `/reload`.
