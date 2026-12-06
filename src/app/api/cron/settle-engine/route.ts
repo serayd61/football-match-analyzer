@@ -60,10 +60,17 @@ export async function GET(request: NextRequest) {
     // Dinamik import: modül 'server-only' çeker, rota koruma testleri handler'ı yükleyebilsin.
     const { fallbackDay } = await import('@/lib/site/feed-fallback');
     const res = await settleEnginePredictions(sb(), { limit, fallback: async (d) => (await fallbackDay(d, true)).matches });
-    if (res.checked === 0 && res.dates === 0) {
-      return NextResponse.json({ ok: true, ...res, note: 'no pending past matches' });
+    // LLM düzeltmeleri gölge karnesi (engine_intel, adj-1.0): motor satırı sonuçlandıktan sonra.
+    let llmAdjust: { checked: number; settled: number } | { error: string } | undefined;
+    try {
+      llmAdjust = await (await import('@/lib/engine/llm-adjust-run')).settleLlmAdjust(sb());
+    } catch (e: any) {
+      llmAdjust = { error: e?.message || String(e) };
     }
-    return NextResponse.json({ ok: true, ...res });
+    if (res.checked === 0 && res.dates === 0) {
+      return NextResponse.json({ ok: true, ...res, llmAdjust, note: 'no pending past matches' });
+    }
+    return NextResponse.json({ ok: true, ...res, llmAdjust });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message || String(e) }, { status: 500 });
   }
