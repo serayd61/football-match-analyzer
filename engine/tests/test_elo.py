@@ -137,6 +137,19 @@ class Pools(unittest.TestCase):
         self.assertIsNone(E.pool_for(47, None, self.resolve))
         self.assertIsNone(E.pool_for(47, {"pools": "x"}, self.resolve))
 
+    def test_auto_pool_gives_unlisted_league_its_own_single_tier_pool(self):
+        raw = dict(self.raw, auto_pool=True)
+        self.assertEqual(E.pool_for(53, raw, self.resolve), ((53,), ()))
+        self.assertEqual(E.pool_for(938218, raw, self.resolve), ((48,), ()), "alt kademe de kendi havuzunu alır, kanonik id ile")
+        self.assertEqual(E.pool_for(47, raw, self.resolve), ((47,), (48,)), "açık havuz önceliklidir")
+        self.assertEqual(E.pool_for(999047, raw, self.resolve), ((47,), (48,)))
+
+    def test_auto_pool_off_for_cups_and_unless_strictly_true(self):
+        self.assertIsNone(E.pool_for(53, dict(self.raw, auto_pool=True), self.resolve, allow_auto=False))
+        self.assertIsNone(E.pool_for(53, dict(self.raw, auto_pool="true"), self.resolve))
+        self.assertIsNone(E.pool_for(53, dict(self.raw, auto_pool=False), self.resolve))
+        self.assertEqual(E.pool_for(53, {"auto_pool": True}, self.resolve), ((53,), ()), "havuz listesi olmadan da çalışır")
+
     def test_ratings_use_only_matches_before_ref_date_and_dedupe(self):
         top = [mk(0, "A", "B", 1, 0, 1), mk(10, "B", "A", 0, 2, 2), mk(40, "A", "B", 0, 4, 3)]
         feed = [mk(5, "P", "Q", 2, 0, 4), mk(5, "P", "Q", 2, 0, 4)]  # mükerrer satır

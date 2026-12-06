@@ -127,12 +127,19 @@ def _ids(v) -> list:
     return out
 
 
-def pool_for(league_id: int, raw: Optional[Dict[str, Any]], resolve) -> Optional[Tuple[tuple, tuple]]:
+def pool_for(league_id: int, raw: Optional[Dict[str, Any]], resolve,
+             allow_auto: bool = True) -> Optional[Tuple[tuple, tuple]]:
     """params.elo.pools içinden hedef ligin havuzu → (üst_gruplar, alt_gruplar) ya da None.
 
     pools: [{"top": [47], "feeders": [48, 938218]}, ...] — id'ler sezonluk olabilir; hepsi
     store.resolve ile kanonik gruba indirgenir. Hedef lig yalnız bir havuzun "top" tarafındaysa
     eşleşir: alt kademe ligleri hedef olarak ölçülmedi, satır üretilmez.
+
+    auto_pool (2026-12-06): açık havuzu olmayan lig kendi tek kademeli havuzunu alır
+    ((lig,), ()). Neden: açık havuz yalnız 5 ligde tanımlıydı ve gölge sürüm haftada ~40 satır
+    üretiyordu; haftalık kapının istediği 600 eşleştirilmiş satıra hiç ulaşamıyordu. Kademesiz
+    Elo backtest'te de kapıyı geçti (−0.0091, reports/backtest-own-elo.md). Kupalar
+    (allow_auto=False) hariç: takımlar kupada az maç oynar, tek kademeli Elo anlamsız.
     """
     if not isinstance(raw, dict):
         return None
@@ -145,6 +152,8 @@ def pool_for(league_id: int, raw: Optional[Dict[str, Any]], resolve) -> Optional
             continue
         feeders = tuple(sorted({resolve(i) for i in _ids(pool.get("feeders"))} - set(top)))
         return top, feeders
+    if allow_auto and raw.get("auto_pool") is True:
+        return (target,), ()
     return None
 
 
