@@ -26,6 +26,7 @@ import { bookmakerMargin } from '../odds/devig';
 import { getMatchOdds as getFeedOdds } from '../data-sources/free-football';
 import { marketModel, buildMarketPromptBlock, type MarketModelOutput } from '../market-model';
 import { anchorMatchResultConfidence } from './anchor';
+import { anchorFromEngineRow, anchorFromStatAgent, anchorFromMarketModel, pickAnchor, applyAnchor, anchoredBestBet, type AnchorProbs, type LlmVote } from './anchor-picks';
 import { strategy1x2, strategyBtts, devigYes, devig1x2, type StrategyInput } from './market-strategy';
 
 /**
@@ -157,6 +158,11 @@ export interface UnifiedConsensusResult {
 
   // Survival Agent TEK SONUÇ (tüm ajanların istişaresi)
   survivalVerdict?: SurvivalVerdict;
+
+  // 2026-12-06: seçimler çıpadan (anchor-picks.ts). anchor = kullanılan olasılık kaynağı,
+  // llmVote = eski ajan oylamasının sonucu (gösterilmez; gölge karşılaştırma için saklanır).
+  anchor?: AnchorProbs & { changed: string[] };
+  llmVote?: LlmVote;
 
   // Kaynak analizleri (detay için)
   sources: {
@@ -465,7 +471,42 @@ export async function runUnifiedConsensus(
     // 4. Konsensüs oluştur
     if (onProgress) onProgress({ stage: 'consensus', message: 'Sistemler arası fikir birliği oluşturuluyor...' });
     console.log('\n🎯 Creating unified consensus (dynamic weighting)...');
-    const consensus = await createUnifiedConsensus(agentResult, smartResult, leagueStats, autoLearnResults, detectedMatchType.type, statAgent, marketAgent, strategyInput);
+    const rawConsensus = await createUnifiedConsensus(agentResult, smartResult, leagueStats, autoLearnResults, detectedMatchType.type, statAgent, marketAgent, strategyInput);
+
+    // 4.2 ÇIPA SEÇİMLERİ (2026-12-06, bkz. anchor-picks.ts): 1X2 / Ü-A / KG seçimi ve güveni
+    // resmi motor satırından (yoksa TS Dixon-Coles, yoksa piyasa modeli 1X2) gelir; ajan
+    // oylaması llmVote olarak saklanır. Geri alma: AI_ANCHOR_PICKS=off.
+    let consensus = rawConsensus;
+    let anchorOut: UnifiedConsensusResult['anchor'];
+    let llmVote: LlmVote | undefined;
+    if ((process.env.AI_ANCHOR_PICKS || '').trim().toLowerCase() !== 'off') {
+      try {
+        let engineRow: any = null;
+        if (input.fixtureId) {
+          let official: string | null = null;
+          try { official = await (await import('../site/official')).resolveOfficialVersion(); } catch { official = null; }
+          let q = getSupabase()
+            .from('engine_predictions')
+            .select('model_version, p_home, p_draw, p_away, p_over25, p_btts_yes, lambda_home, lambda_away, updated_at')
+            .eq('fixture_id', input.fixtureId);
+          if (official) q = q.eq('model_version', official);
+          const { data } = await q.order('updated_at', { ascending: false }).limit(1);
+          engineRow = data?.[0] ?? null;
+        }
+        const anchor = pickAnchor(anchorFromEngineRow(engineRow), anchorFromStatAgent(statAgent), anchorFromMarketModel(marketAgent));
+        const applied = applyAnchor(rawConsensus.predictions, anchor);
+        llmVote = applied.llmVote;
+        if (anchor) {
+          const bestBet = anchoredBestBet(applied.predictions, { overUnder: anchor.over25 != null, btts: anchor.bttsYes != null });
+          consensus = { ...rawConsensus, predictions: applied.predictions, ...(bestBet ? { bestBet } : {}) };
+          anchorOut = { ...anchor, changed: applied.changed };
+          systemsUsed.push('anchor');
+          console.log(`⚓ Çıpa: ${anchor.source}${anchor.version ? ` ${anchor.version}` : ''} → ${applied.predictions.matchResult.prediction}/${applied.predictions.overUnder.prediction}/${applied.predictions.btts.prediction}; değişen: ${applied.changed.join(',') || '-'}`);
+        }
+      } catch (anchorErr) {
+        console.warn('⚠️ Çıpa seçimleri atlandı (hata):', anchorErr);
+      }
+    }
 
     // 4.5 Survival Verdict - Tüm ajanları istişare edip TEK SONUÇ
     if (survivalPrediction) {
@@ -500,6 +541,8 @@ export async function runUnifiedConsensus(
       matchContext: detectedMatchType.type !== 'regular' ? detectedMatchType : undefined,
       // 🔫 Survival Agent TEK SONUÇ
       survivalVerdict: survivalVerdictResult || undefined,
+      anchor: anchorOut,
+      llmVote,
       sources: {
         agents: {
           ...(agentResult?.agents || {}),
