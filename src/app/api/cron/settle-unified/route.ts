@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serviceOnlyGuard } from '@/lib/api/dev-only';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { getMatchById } from '@/lib/data-sources/free-football';
+import { gradeUnified } from '@/lib/unified-consensus/settle-grade';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -67,49 +68,12 @@ async function settleUnifiedAnalysis(
   homeScore: number,
   awayScore: number
 ): Promise<boolean> {
-  // Normalize prediction helper - maps 'home'→'1', 'away'→'2', 'draw/x'→'X'
-  // Daha sağlam: Sadece 'home' veya 'away' string'lerini yakala (kelime sınırları olmadan)
-  const normalizeMR = (pred: string | undefined): string => {
-    if (!pred) return '';
-    const p = pred.toLowerCase().trim();
-    // Önce tam eşleşmeleri kontrol et
-    if (p === '1' || p === 'home' || p === 'ev sahibi' || p === 'home_win' || p === 'homewin') return '1';
-    if (p === '2' || p === 'away' || p === 'deplasman' || p === 'away_win' || p === 'awaywin') return '2';
-    if (p === 'x' || p === 'draw' || p === 'beraberlik' || p === 'tie' || p === 'd') return 'X';
-    // Sonra içerik kontrolü (kelime sınırları ile daha güvenli)
-    if (p.includes('home') && !p.includes('away')) return '1';
-    if (p.includes('away') && !p.includes('home')) return '2';
-    return p.toUpperCase();
-  };
-
-  const normalizeOU = (pred: string | undefined): string => {
-    if (!pred) return '';
-    const p = pred.toLowerCase().trim();
-    // Case-insensitive karşılaştırma için normalize et
-    if (p.includes('over') || p.includes('üst') || p === 'o') return 'Over';
-    if (p.includes('under') || p.includes('alt') || p === 'u') return 'Under';
-    // Eğer zaten doğru formattaysa (büyük/küçük harf fark etmez)
-    if (p === 'over') return 'Over';
-    if (p === 'under') return 'Under';
-    return pred;
-  };
-
   try {
-    // Gerçek sonuçları hesapla
-    const totalGoals = homeScore + awayScore;
-    const actualMatchResult = homeScore > awayScore ? '1' : homeScore < awayScore ? '2' : 'X';
-    const actualOverUnder = totalGoals > 2.5 ? 'Over' : 'Under';
-    const actualBtts = homeScore > 0 && awayScore > 0;
-
-    // Normalize predictions before comparison
-    const normalizedMRPred = normalizeMR(analysis.match_result_prediction);
-    const normalizedOUPred = normalizeOU(analysis.over_under_prediction);
-
-    // Tahmin doğruluğunu kontrol et - NORMALIZED karşılaştırma
-    const matchResultCorrect = normalizedMRPred === actualMatchResult;
-    const overUnderCorrect = normalizedOUPred === actualOverUnder;
-    const bttsCorrect = (analysis.btts_prediction === 'Yes' && actualBtts) ||
-      (analysis.btts_prediction === 'No' && !actualBtts);
+    // Puanlama saf modülde (settle-grade.ts): üç pazar da büyük/küçük harften bağımsız.
+    const {
+      totalGoals, actualMatchResult, actualOverUnder, actualBtts,
+      matchResultCorrect, overUnderCorrect, bttsCorrect,
+    } = gradeUnified(analysis, homeScore, awayScore);
 
     // Skor tahmini kontrolü
     const predictedScore = analysis.analysis?.predictions?.matchResult?.scorePrediction ||
