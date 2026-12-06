@@ -79,7 +79,13 @@ export async function GET(request: NextRequest) {
     try {
       const result = await runUnifiedConsensus(input);
       await saveUnifiedAnalysis(input, result);
-      analyzed.push({ fixtureId: p.fixture_id, match: `${p.home_name} – ${p.away_name}`, league: p.league_name, pick: p.market ? `${p.market}:${p.selection}` : null, consensus: result.predictions?.matchResult?.prediction, conf: result.systemPerformance?.overallConfidence, systems: result.metadata?.systemsUsed });
+      // LLM düzeltmeleri — gölge ölçüm (engine_intel); seçimleri değiştirmez, hatası analizi düşürmez.
+      let adj: any = null;
+      if (Date.now() - t0 < TIME_BUDGET_MS) {
+        try { adj = await (await import('@/lib/engine/llm-adjust-run')).runLlmAdjust(db as any, input, result); }
+        catch (e: any) { adj = { ok: false, reason: e?.message || 'error' }; }
+      }
+      analyzed.push({ fixtureId: p.fixture_id, match: `${p.home_name} – ${p.away_name}`, league: p.league_name, pick: p.market ? `${p.market}:${p.selection}` : null, consensus: result.predictions?.matchResult?.prediction, conf: result.systemPerformance?.overallConfidence, systems: result.metadata?.systemsUsed, adj });
     } catch (e: any) {
       console.error(`[ai-picks] ${p.home_name} – ${p.away_name} failed:`, e?.message);
       skipped.push({ fixtureId: p.fixture_id, reason: e?.message || 'error' });
