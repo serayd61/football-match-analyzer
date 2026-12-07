@@ -7,6 +7,7 @@
 //    engine_weekly_reports + engine_learning_log (uyarı, öneri).
 // Parametreler: ?week=2026-W36 (tek hafta), ?backfillWeeks=12 (son N hafta),
 //               ?skipSettle=1 (yalnız hesap). Hepsi idempotent.
+// 4. Keşif ajanı (lib/learning/discovery): model_findings. ?skipDiscovery=1 atlar.
 // Hiçbir şey otomatik terfi etmez; öneriler admin onayı bekler.
 // ============================================================================
 
@@ -16,6 +17,7 @@ import { refreshCoverage } from '@/lib/coverage/refresh';
 import { invalidateCoverage } from '@/lib/coverage/registry';
 import { settleEnginePredictions, backfillRowScores } from '@/lib/engine/settle';
 import { computeWeek, buildReport } from '@/lib/engine/weekly';
+import { runDiscovery } from '@/lib/learning/discovery-run';
 import { parseIsoWeek, previousIsoWeek, isoWeekLabel, type IsoWeek } from '@/lib/engine/scoring';
 
 export const dynamic = 'force-dynamic';
@@ -89,5 +91,15 @@ export async function GET(request: NextRequest) {
     try { coverage = await refreshCoverage(client, now); invalidateCoverage(); } catch (e: any) { coverage = { error: e?.message }; }
   }
 
-  return NextResponse.json({ ok: results.every((r) => r.ok), ms: Date.now() - t0, settle, backfill, weeks: results, coverage });
+  // 4) Keşif ajanı: tahmin defterinde sistematik hata taraması (model değişmez).
+  //    Süre bütçesi kalmadıysa atlanır; elle /api/cron/discovery ile çalıştırılabilir.
+  let discovery: unknown = null;
+  if (url.searchParams.get('skipDiscovery') !== '1' && !single && Date.now() - t0 < 180_000) {
+    try {
+      const d = await runDiscovery(client);
+      discovery = { rows: d.rows, tests: d.tests, strong: d.strong, stored: d.stored };
+    } catch (e: any) { discovery = { error: e?.message }; }
+  }
+
+  return NextResponse.json({ ok: results.every((r) => r.ok), ms: Date.now() - t0, settle, backfill, weeks: results, coverage, discovery });
 }

@@ -11,6 +11,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLAUDE_NO_THINKING, claudeText } from '@/lib/ai/claude-text';
+import { memoryNotes } from '@/lib/learning/discovery-run';
 import { ADJ_VERSION, ADJ_SYSTEM, parseLlmJson, sanitizeDeviations, applyDeviations, scoreIntel, type Baseline } from './llm-adjust';
 
 const MODEL = 'claude-haiku-5-5';
@@ -59,12 +60,18 @@ export async function runLlmAdjust(db: SupabaseClient, input: AdjustInput, resul
     btts: ep.p_btts_yes == null ? null : Number(ep.p_btts_yes),
   };
 
+  let notes: string[] = [];
+  try {
+    notes = await memoryNotes(db, Number(ep.home_id), Number(ep.away_id), Number(ep.league_id), anchor.version);
+  } catch { notes = []; }
+
   const user = [
     `Maç: ${input.homeTeam} – ${input.awayTeam} (${input.league}), başlama ${ep.kickoff}.`,
     `ÇIPA (model olasılıkları): ev ${(base.home * 100).toFixed(1)}%, beraberlik ${(base.draw * 100).toFixed(1)}%, deplasman ${(base.away * 100).toFixed(1)}%` +
       (base.over25 != null ? `, 2,5 üst ${(base.over25 * 100).toFixed(1)}%` : '') +
       (base.btts != null ? `, KG var ${(base.btts * 100).toFixed(1)}%` : '') + '.',
     `Toplanan bilgiler (ajan notları, JSON): ${contextFromAnalysis(result)}`,
+    ...(notes.length ? [`MODEL HAFIZASI (keşif ajanı, test edilmiş):\n- ${notes.join('\n- ')}`] : []),
   ].join('\n');
 
   let text: string | null = null;
@@ -108,6 +115,7 @@ export async function runLlmAdjust(db: SupabaseClient, input: AdjustInput, resul
     pick: top === 'home' ? '1' : top === 'draw' ? 'X' : '2',
     narrative: typeof parsed?.narrative === 'string' ? parsed.narrative.slice(0, 1200) : null,
     lang: 'tr',
+    intel: { memoryNotes: notes },
     warnings: [...warnings, ...out.warnings],
     usage, llm_model: MODEL,
     issued_after_kickoff: kickoff ? kickoff.getTime() <= Date.now() : false,
@@ -120,7 +128,7 @@ export async function runLlmAdjust(db: SupabaseClient, input: AdjustInput, resul
 export async function settleLlmAdjust(db: SupabaseClient, limit = 200): Promise<{ checked: number; settled: number }> {
   const { data: pending } = await db.from('engine_intel')
     .select('id, fixture_id, model_version, baseline, final, goals')
-    .eq('agent_version', ADJ_VERSION).eq('settled', false)
+    .like('agent_version', 'adj-%').eq('settled', false)
     .lt('kickoff', new Date(Date.now() - 2 * 3600_000).toISOString())
     .order('kickoff', { ascending: true }).limit(limit);
   if (!pending?.length) return { checked: 0, settled: 0 };
