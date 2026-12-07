@@ -233,7 +233,7 @@ export interface MatchOdds {
  * ayrıştırma lib/data-sources/fotmob-teamnews.ts. Kaynak yoksa null, maçta bölüm
  * yoksa { lineup: null }.
  */
-export async function getMatchTeamNewsRaw(eventId: number): Promise<{ lineup: any } | null> {
+export async function getMatchTeamNewsRaw(eventId: number): Promise<{ lineup: any; body?: any } | null> {
   return ffFetch(`/football-get-match-teamnews?eventid=${eventId}`);
 }
 

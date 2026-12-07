@@ -21,7 +21,7 @@ import { todayYmd, addDays } from './time';
 import { afIdsFor } from './af-map';
 import { afInjuries, afLineups, injuriesDue, lineupsDue, hasApiFootballKey, type AfInjury, type AfLineup } from '@/lib/data-sources/api-football';
 import { getMatchTeamNewsRaw } from '@/lib/data-sources/free-football';
-import { parseFotmobTeamNews } from '@/lib/data-sources/fotmob-teamnews';
+import { parseFotmobTeamNews, findLineupDeep, shapeOf } from '@/lib/data-sources/fotmob-teamnews';
 import { readFeedQuota, FEED_QUOTA_WARN } from '@/lib/data-sources/feed-quota';
 
 const TABLE = 'af_fixture_context';
@@ -44,6 +44,8 @@ const toCtx = (r: Row | null | undefined): AfContext | null => r ? ({
 
 interface Target { fixtureId: number; afId: number | null; kickoff: string; home: string; away: string }
 
+let shapeLogs = 0; // örnek başına en çok 3 biçim logu
+
 /** fotmob4: tek /match/details çağrısı eksikleri ve (açıklandıysa) kadroyu birlikte verir. */
 async function refreshFotmob(t: Target, row: Row | null, now: number, force = false) {
   const out = { calls: 0, injuries: false, lineups: false, errors: [] as string[] };
@@ -53,7 +55,12 @@ async function refreshFotmob(t: Target, row: Row | null, now: number, force = fa
   out.calls++;
   const raw = await getMatchTeamNewsRaw(t.fixtureId);
   if (!raw) { out.errors.push(`fotmob4 ${t.fixtureId}: kaynak yok`); return out; }
-  const news = parseFotmobTeamNews(raw.lineup, t.home, t.away);
+  let news = parseFotmobTeamNews(raw.lineup, t.home, t.away);
+  if (!news.injuries.length && !news.lineups) {
+    const deep = raw.body ? findLineupDeep(raw.body) : null;
+    if (deep && deep !== raw.lineup) news = parseFotmobTeamNews(deep, t.home, t.away);
+    if (shapeLogs < 3) { shapeLogs++; console.warn(`[teamnews] ${t.fixtureId} boş: ${shapeOf(raw.body)} deep=${deep ? 'evet' : 'hayır'}`); }
+  }
   const nowIso = new Date(now).toISOString();
   const patch: Record<string, unknown> = { injuries: news.injuries, injuries_at: nowIso };
   out.injuries = true;

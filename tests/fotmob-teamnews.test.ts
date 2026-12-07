@@ -59,7 +59,19 @@ test('özet metni ve fotmob4 yolu', () => {
   assert.equal(teamNewsSummary([], null, 'A', 'B'), null);
   const req = fotmob4Request('/football-get-match-teamnews?eventid=6106329')!;
   assert.match(req.path, /match\/details\?match_id=6106329/);
-  assert.deepEqual(req.adapt({ general: {}, content: { lineup: { lineupType: 'x' } } }), { lineup: { lineupType: 'x' } });
-  assert.deepEqual(req.adapt({ general: {} }), { lineup: null });
-  assert.equal(req.adapt({ error: 'x' }), null);
+  assert.deepEqual(req.adapt({ general: {}, content: { lineup: { lineupType: 'x' } } })?.lineup, { lineupType: 'x' });
+  assert.equal(req.adapt({ error: true }), null);
+  assert.equal(req.adapt([1]), null);
+});
+
+test('derin arama: lineup farklı yerde', async () => {
+  const { findLineupDeep, shapeOf } = await import('../src/lib/data-sources/fotmob-teamnews');
+  const body = { general: {}, content: { matchFacts: {}, lineup2: { data: { homeTeam: { unavailable: [{ name: 'X' }] }, awayTeam: { starters: [] } } } } };
+  const found = findLineupDeep(body);
+  assert.ok(found?.homeTeam);
+  assert.equal(parseFotmobTeamNews(found, 'A', 'B').injuries[0].player, 'X');
+  assert.equal(findLineupDeep({ a: 1 }), null);
+  assert.match(shapeOf(body), /top\[general,content\] content\[matchFacts,lineup2\]/);
+  const req = fotmob4Request('/football-get-match-teamnews?eventid=1')!;
+  assert.deepEqual(req.adapt({ general: {} }), { lineup: null, body: { general: {} } });
 });

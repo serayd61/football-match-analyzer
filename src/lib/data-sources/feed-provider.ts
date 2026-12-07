@@ -118,7 +118,9 @@ export function fotmob4Request(legacyPath: string): FeedRequest | null {
       if (!id) return null;
       return {
         path: `${V1}/match/details?match_id=${encodeURIComponent(id)}`,
-        adapt: (j) => (j && typeof j === 'object' && (j.general || j.content) ? { lineup: j?.content?.lineup ?? null } : null),
+        // 2026-12-07: ilk canlı çalışmada 23 maçın hepsi boş geldi → biçim farklı olabilir.
+        // Gövdenin tamamı da döner; ayrıştırıcı lineup bulamazsa derin arar ve biçimi loglar.
+        adapt: (j) => (j && typeof j === 'object' && !Array.isArray(j) && j.error !== true ? { lineup: j?.content?.lineup ?? j?.lineup ?? null, body: j } : null),
       };
     }
     case '/football-get-league-detail': {
