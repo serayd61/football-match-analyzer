@@ -228,6 +228,15 @@ export interface MatchOdds {
  * Olasılıklar bu toplama bölünüp normalize edilir; motorla karşılaştırılabilir
  * hale gelen budur.
  */
+/**
+ * Eksikler + kadro (fotmob4 /match/details → content.lineup). Ham `lineup` nesnesi;
+ * ayrıştırma lib/data-sources/fotmob-teamnews.ts. Kaynak yoksa null, maçta bölüm
+ * yoksa { lineup: null }.
+ */
+export async function getMatchTeamNewsRaw(eventId: number): Promise<{ lineup: any } | null> {
+  return ffFetch(`/football-get-match-teamnews?eventid=${eventId}`);
+}
+
 /** Ham oran yanıtı — yalnızca şema teşhisi (CRON_SECRET'li sonda) için. */
 export async function getMatchOddsRaw(eventId: number, countryCode = 'GB'): Promise<any> {
   return ffFetch(

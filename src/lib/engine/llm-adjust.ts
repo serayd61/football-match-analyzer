@@ -15,7 +15,8 @@
 import { score1x2, scoreBinary, outcomeOf } from './scoring';
 
 // adj-1.1 (2026-12-07): bağlama keşif ajanının istatistiksel hafıza notları eklendi.
-export const ADJ_VERSION = 'adj-1.1';
+// adj-1.2 (2026-12-07): bağlama eksikler/kadro (fotmob4) eklendi.
+export const ADJ_VERSION = 'adj-1.2';
 export const PER_FACTOR = 0.08;
 export const PER_MARKET = 0.12;
 export const MAX_FACTORS = 3;
