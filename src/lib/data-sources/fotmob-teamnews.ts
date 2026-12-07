@@ -126,3 +126,33 @@ export function teamNewsSummary(injuries: AfInjury[] | null, lineups: AfLineup[]
   }
   return parts.length ? parts.join('\n') : null;
 }
+
+/**
+ * Gövdede lineup benzeri bölümü derin arar: `unavailable` dizisi ya da `starters`
+ * taşıyan homeTeam/awayTeam içeren ilk nesne. Bulamazsa null.
+ */
+export function findLineupDeep(body: any, depth = 0): any | null {
+  if (!body || typeof body !== 'object' || depth > 6) return null;
+  if (!Array.isArray(body)) {
+    const h = body.homeTeam, a = body.awayTeam;
+    if (h && a && typeof h === 'object' && typeof a === 'object' &&
+        (Array.isArray(h.unavailable) || Array.isArray(h.starters) || Array.isArray(a.unavailable) || Array.isArray(a.starters))) return body;
+    if (body.naPlayers || (Array.isArray(body.lineup) && body.lineup.length === 2)) return body;
+  }
+  for (const v of Array.isArray(body) ? body : Object.values(body)) {
+    if (v && typeof v === 'object') {
+      const r = findLineupDeep(v, depth + 1);
+      if (r) return r;
+    }
+  }
+  return null;
+}
+
+/** Teşhis: gövdenin üst düzey anahtarları + content altı (log için kısa). */
+export function shapeOf(body: any): string {
+  if (!body || typeof body !== 'object') return String(typeof body);
+  const top = Object.keys(body).slice(0, 20).join(',');
+  const c = body.content && typeof body.content === 'object' ? Object.keys(body.content).slice(0, 25).join(',') : '-';
+  const lu = body.content?.lineup && typeof body.content.lineup === 'object' ? Object.keys(body.content.lineup).slice(0, 20).join(',') : '-';
+  return `top[${top}] content[${c}] lineup[${lu}]`;
+}
