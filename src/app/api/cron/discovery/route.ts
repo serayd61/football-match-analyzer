@@ -4,7 +4,8 @@
 // ----------------------------------------------------------------------------
 // Tahmin defterini (prediction_ledger) tarar; sistematik hataları model_findings'e,
 // özeti engine_learning_log'a yazar. Model DEĞİŞMEZ: bulgular gölge sürümle denenir.
-//   GET /api/cron/discovery                 → dc-1.0, tüm geçmiş
+//   GET /api/cron/discovery                 → dc-1.0, son 120 gün
+//   GET /api/cron/discovery?since=2026-11-07 → belirli tarihten (ör. son ayar değişikliği)
 //   GET /api/cron/discovery?version=dc-1.4-elo
 //   GET /api/cron/discovery?dry=1           → yazmadan sonuç döndür
 // Authorization: Bearer $CRON_SECRET zorunlu (engine-weekly-review ile aynı).
@@ -32,8 +33,10 @@ export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const version = sp.get('version') || 'dc-1.0';
   const dry = sp.get('dry') === '1';
+  const sinceRaw = sp.get('since');
+  const sinceIso = sinceRaw && !Number.isNaN(Date.parse(sinceRaw)) ? new Date(sinceRaw).toISOString() : undefined;
   try {
-    const res = await runDiscovery(sb(), { modelVersion: version, dry });
+    const res = await runDiscovery(sb(), { modelVersion: version, dry, sinceIso });
     return NextResponse.json({ ok: true, ...res });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message ?? String(e) }, { status: 500 });
