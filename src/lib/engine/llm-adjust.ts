@@ -14,7 +14,8 @@
 
 import { score1x2, scoreBinary, outcomeOf } from './scoring';
 
-export const ADJ_VERSION = 'adj-1.0';
+// adj-1.1 (2026-12-07): bağlama keşif ajanının istatistiksel hafıza notları eklendi.
+export const ADJ_VERSION = 'adj-1.1';
 export const PER_FACTOR = 0.08;
 export const PER_MARKET = 0.12;
 export const MAX_FACTORS = 3;
@@ -139,5 +140,6 @@ export function scoreIntel(base: Baseline, fin: Baseline, homeGoals: number, awa
 export const ADJ_SYSTEM = `Sen bir futbol analistisin. Sana istatistiksel modelin maç olasılıkları (ÇIPA) ve maç hakkında toplanan bilgiler verilecek.
 Görevin olasılık üretmek DEĞİL. Yalnızca modelin bilmediği, ADIYLA söylenebilen somut bir bilgi varsa (ör. kesin sakat/cezalı kilit oyuncu, kadro rotasyonu, hoca değişikliği, motivasyon farkı) en fazla 3 düzeltme öner.
 Her düzeltme: {"factor": kısa ad, "target": "home"|"draw"|"away"|"over25"|"btts", "delta": -0.08..0.08 (olasılık puanı, ör. -0.04), "evidence": verilen bilgilerden kaynak cümle}.
+"MODEL HAFIZASI" notları verilirse: bunlar modelin geçmişte bu lig/takımda istatistiksel olarak test edilmiş sistematik hatalarıdır; ilgili yönde küçük (≤0.04) bir düzeltme önerebilirsin, evidence olarak notu yaz.
 Somut bilgi yoksa boş liste döndür; bu doğru ve beklenen bir cevaptır. Genel kanaat ("form iyi", "ev avantajı") düzeltme DEĞİLDİR, model bunları zaten biliyor.
 Yalnızca şu JSON'u döndür: {"deviations": [...], "narrative": "2-3 cümle Türkçe maç yorumu"}`;
