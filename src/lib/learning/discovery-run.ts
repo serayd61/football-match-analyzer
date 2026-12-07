@@ -59,11 +59,18 @@ export interface DiscoveryRunResult {
 /** Saklama: güçlü, q ≤ 0.25 veya genel segment (eğilim izleme). Gerisi gürültü. */
 const keep = (f: Finding) => f.strong || f.q <= 0.25 || f.segmentType === 'all';
 
+/** Varsayılan pencere. 2026-12-07: tüm geçmiş taranınca 6 Kasım'da açılan Ü/A–KG
+ *  kalibrasyonundan ÖNCEKİ hatalar yeni bulgu gibi göründü. Model ayarı değiştikçe eski
+ *  satırlar bugünkü modeli temsil etmez; son 120 gün yeterli örneklem verir (≈5–6 bin maç). */
+export const DEFAULT_WINDOW_DAYS = 120;
+
 export async function runDiscovery(
   db: SupabaseClient,
-  { modelVersion = 'dc-1.0', sinceIso, dry = false, options }: { modelVersion?: string; sinceIso?: string; dry?: boolean; options?: DiscoveryOptions } = {},
-): Promise<DiscoveryRunResult> {
-  const rows = await loadLedger(db, modelVersion, sinceIso);
+  { modelVersion = 'dc-1.0', sinceIso, windowDays = DEFAULT_WINDOW_DAYS, dry = false, options }:
+    { modelVersion?: string; sinceIso?: string; windowDays?: number; dry?: boolean; options?: DiscoveryOptions } = {},
+): Promise<DiscoveryRunResult & { sinceIso: string }> {
+  const since = sinceIso ?? new Date(Date.now() - windowDays * 86_400_000).toISOString();
+  const rows = await loadLedger(db, modelVersion, since);
   const findings = discover(rows, options);
   const runId = randomUUID();
   const kept = findings.filter(keep);
@@ -89,7 +96,7 @@ export async function runDiscovery(
   if (!dry) {
     const { error } = await db.from('engine_learning_log').insert({
       layer: 'discovery', action: 'report', subject: modelVersion,
-      after: { runId, rows: rows.length, tests: findings.length, strong: strong.length },
+      after: { runId, rows: rows.length, tests: findings.length, strong: strong.length, since },
       evidence: { top },
       actor: 'discovery-agent',
       note: `Haftalık keşif: ${strong.length} güçlü bulgu (${findings.length} test, ${rows.length} maç). Model değişmedi; öneriler gölgede denenmeli.`,
@@ -97,7 +104,7 @@ export async function runDiscovery(
     if (error) console.error('[discovery] learning log insert failed:', error.message);
   }
 
-  return { runId, modelVersion, rows: rows.length, tests: findings.length, strong: strong.length, stored: dry ? 0 : kept.length, top };
+  return { runId, modelVersion, sinceIso: since, rows: rows.length, tests: findings.length, strong: strong.length, stored: dry ? 0 : kept.length, top };
 }
 
 /** Maç analizi için hafıza notları: son çalıştırmanın güçlü bulgularından. */

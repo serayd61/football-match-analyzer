@@ -29,3 +29,23 @@ Piyasa farkı favori gücüne göre: <%40 +0.039, %40–50 +0.029, %50–60 +0.0
 2. **Dengeli maçlarda piyasa belirgin şekilde iyi, büyük favorilerde fark yok.** Eksik bilgi
    (kadro/sakat) dengeli maçlarda daha çok ağırlık taşıyor olabilir → fotmob4 sakat/kadro besleme.
 3. %70+ favorilerde ev galibiyeti fazlası (−3.2 puan) en yeni dilimde tekrar etmiyor → güçlü değil.
+
+## Düzeltme (aynı gün)
+
+Bu rapor dc-1.0'ın **tüm geçmişini** taradı. Oysa `engine_model_versions.dc-1.0.params.calib`
+(Ü2.5 / KG Platt kalibrasyonu) **2026-11-06**'dan beri açık; ondan önceki satırlar bugünkü
+modeli temsil etmiyor. 2026-11-07 sonrası (n = 2.057):
+
+| beklenen gol | n | 2.5 üst gerçek | 2.5 üst model | beraberlik gerçek | beraberlik model |
+|---|---|---|---|---|---|
+| < 2.2 | 280 | %45.0 | %45.0 | %32.1 | %32.9 |
+| 2.2–2.6 | 451 | %50.1 | %51.8 | %25.5 | %28.2 |
+| 2.6–3.0 | 512 | %49.2 | %56.5 | %27.9 | %25.2 |
+| 3.0+ | 814 | %65.1 | %64.7 | %20.3 | %20.5 |
+| toplam | 2.057 | %55.1 | %57.2 | %24.9 | %25.1 |
+
+Sonuç: Ü/A ve beraberlik büyük ölçüde kalibre; 1. maddedeki "gol beklentisi fazla uçta"
+bulgusunun pazar etkisi kalibrasyonla zaten giderilmiş. λ büzme ön ölçümü (Ekim+, Poisson):
+1X2 log-loss 0.9895 → 0.9886 (k = 0.6) — kapı eşiğinin (−0.003) altında; gölge sürüm açılmadı.
+Ders: keşif ajanı artık varsayılan olarak **son 120 günü** tarar (`DEFAULT_WINDOW_DAYS`).
+Piyasa farkı (2. madde) geçerli kalıyor.
