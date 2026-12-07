@@ -12,6 +12,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLAUDE_NO_THINKING, claudeText } from '@/lib/ai/claude-text';
 import { memoryNotes } from '@/lib/learning/discovery-run';
+import { teamNewsSummary } from '@/lib/data-sources/fotmob-teamnews';
 import { ADJ_VERSION, ADJ_SYSTEM, parseLlmJson, sanitizeDeviations, applyDeviations, scoreIntel, type Baseline } from './llm-adjust';
 
 const MODEL = 'claude-haiku-5-5';
@@ -60,6 +61,14 @@ export async function runLlmAdjust(db: SupabaseClient, input: AdjustInput, resul
     btts: ep.p_btts_yes == null ? null : Number(ep.p_btts_yes),
   };
 
+  // Eksikler + kadro (af_fixture_context: API-Football ya da fotmob4). Somut, isimli bilgi.
+  let teamNews: string | null = null;
+  try {
+    const { data: ctx } = await db.from('af_fixture_context').select('injuries, lineups')
+      .eq('fixture_id', input.fixtureId).maybeSingle();
+    if (ctx) teamNews = teamNewsSummary(ctx.injuries as any, ctx.lineups as any, input.homeTeam, input.awayTeam);
+  } catch { teamNews = null; }
+
   let notes: string[] = [];
   try {
     notes = await memoryNotes(db, Number(ep.home_id), Number(ep.away_id), Number(ep.league_id), anchor.version);
@@ -71,6 +80,7 @@ export async function runLlmAdjust(db: SupabaseClient, input: AdjustInput, resul
       (base.over25 != null ? `, 2,5 üst ${(base.over25 * 100).toFixed(1)}%` : '') +
       (base.btts != null ? `, KG var ${(base.btts * 100).toFixed(1)}%` : '') + '.',
     `Toplanan bilgiler (ajan notları, JSON): ${contextFromAnalysis(result)}`,
+    ...(teamNews ? [`EKSİKLER / KADRO (kaynak: maç verisi):\n${teamNews}`] : []),
     ...(notes.length ? [`MODEL HAFIZASI (keşif ajanı, test edilmiş):\n- ${notes.join('\n- ')}`] : []),
   ].join('\n');
 
@@ -115,7 +125,7 @@ export async function runLlmAdjust(db: SupabaseClient, input: AdjustInput, resul
     pick: top === 'home' ? '1' : top === 'draw' ? 'X' : '2',
     narrative: typeof parsed?.narrative === 'string' ? parsed.narrative.slice(0, 1200) : null,
     lang: 'tr',
-    intel: { memoryNotes: notes },
+    intel: { memoryNotes: notes, teamNews },
     warnings: [...warnings, ...out.warnings],
     usage, llm_model: MODEL,
     issued_after_kickoff: kickoff ? kickoff.getTime() <= Date.now() : false,

@@ -1,5 +1,6 @@
 // ============================================================================
-// CRON — MAÇ BAĞLAMI (saat başı :25): eksikler + açıklanan kadro (API-Football)
+// CRON — MAÇ BAĞLAMI (saat başı :25): eksikler + açıklanan kadro (API-Football; eşlemesi
+// olmayan maçlar 2026-12-07 itibarıyla fotmob4, bkz. lib/site/af-context.ts)
 // ----------------------------------------------------------------------------
 // D..D+2 eşlenmiş maçlar; eksikler ≤48 s kala 6 s'de bir, kadro ~75 dk kala.
 // ?days=N pencere, ?max=N çağrı tavanı. Yalnız af_fixture_context'e yazar.

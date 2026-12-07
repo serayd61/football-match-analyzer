@@ -111,6 +111,16 @@ export function fotmob4Request(legacyPath: string): FeedRequest | null {
         adapt: (j) => (j?.general ? { detail: j.general } : null),
       };
     }
+    case '/football-get-match-teamnews': {
+      // 2026-12-07: eksikler (sakat/cezalı) + kadro. Aynı /match/details gövdesinin
+      // content.lineup bölümü; maç sayfası ayrıntısından ayrı yol (adapt farklı).
+      const id = q.get('eventid');
+      if (!id) return null;
+      return {
+        path: `${V1}/match/details?match_id=${encodeURIComponent(id)}`,
+        adapt: (j) => (j && typeof j === 'object' && (j.general || j.content) ? { lineup: j?.content?.lineup ?? null } : null),
+      };
+    }
     case '/football-get-league-detail': {
       const id = q.get('leagueid');
       if (!id) return null;

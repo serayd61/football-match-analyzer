@@ -8,6 +8,10 @@
 // açıklanır, saatlik cron pencereyi kaçırabilir). Bütçe: eksikler ≤48 s kala
 // 6 s'de bir (~40 maç × 4 ≈ 160/gün), kadro maç başına 1–2 çağrı.
 // Şimdilik yalnız gösterim; seçim kuralına ve modele GİRMEZ (2. aşama: backtest).
+// 2026-12-07: API-Football akışı + eşleme 16 Ekim'de durdu. Eşlemesi olmayan maçlar
+// fotmob4'ten (aynı FotMob maç id'si, eşleme gerekmez) tek çağrıyla eksik + kadro alır
+// (af_fixture_id = 0 → kaynak fotmob4). Kota %70'i geçtiyse fotmob4 yolu durur.
+// LLM gölge düzeltmesi (engine/llm-adjust-run) bu tabloyu bağlam olarak okur.
 // ============================================================================
 import 'server-only';
 import { unstable_cache } from 'next/cache';
@@ -16,6 +20,9 @@ import { listDayFresh } from './fixtures';
 import { todayYmd, addDays } from './time';
 import { afIdsFor } from './af-map';
 import { afInjuries, afLineups, injuriesDue, lineupsDue, hasApiFootballKey, type AfInjury, type AfLineup } from '@/lib/data-sources/api-football';
+import { getMatchTeamNewsRaw } from '@/lib/data-sources/free-football';
+import { parseFotmobTeamNews } from '@/lib/data-sources/fotmob-teamnews';
+import { readFeedQuota, FEED_QUOTA_WARN } from '@/lib/data-sources/feed-quota';
 
 const TABLE = 'af_fixture_context';
 
@@ -35,10 +42,38 @@ const toCtx = (r: Row | null | undefined): AfContext | null => r ? ({
   lineups: Array.isArray(r.lineups) && r.lineups.length ? (r.lineups as AfLineup[]) : null, lineupsAt: r.lineups_at ?? null,
 }) : null;
 
-interface Target { fixtureId: number; afId: number; kickoff: string; home: string; away: string }
+interface Target { fixtureId: number; afId: number | null; kickoff: string; home: string; away: string }
+
+/** fotmob4: tek /match/details çağrısı eksikleri ve (açıklandıysa) kadroyu birlikte verir. */
+async function refreshFotmob(t: Target, row: Row | null, now: number, force = false) {
+  const out = { calls: 0, injuries: false, lineups: false, errors: [] as string[] };
+  const have = Array.isArray(row?.lineups) && row!.lineups.length > 0;
+  const due = force || injuriesDue(t.kickoff, now, row?.injuries_at ?? null) || lineupsDue(t.kickoff, now, have);
+  if (!due) return out;
+  out.calls++;
+  const raw = await getMatchTeamNewsRaw(t.fixtureId);
+  if (!raw) { out.errors.push(`fotmob4 ${t.fixtureId}: kaynak yok`); return out; }
+  const news = parseFotmobTeamNews(raw.lineup, t.home, t.away);
+  const nowIso = new Date(now).toISOString();
+  const patch: Record<string, unknown> = { injuries: news.injuries, injuries_at: nowIso };
+  out.injuries = true;
+  if (news.lineups && !have) { patch.lineups = news.lineups; patch.lineups_at = nowIso; out.lineups = true; }
+  const { error } = await dbFresh().from(TABLE).upsert({ fixture_id: t.fixtureId, af_fixture_id: 0, kickoff: t.kickoff, updated_at: nowIso, ...patch }, { onConflict: 'fixture_id' });
+  if (error) out.errors.push(`upsert ${t.fixtureId}: ${error.message}`);
+  return out;
+}
+
+async function fotmobQuotaOk(now: number): Promise<boolean> {
+  try {
+    const q = await readFeedQuota();
+    if (!q || now >= q.resetAtMs) return true;
+    return (q.limit - q.remaining) / q.limit < FEED_QUOTA_WARN;
+  } catch { return true; }
+}
 
 /** Tek maç için gerekeni çek ve yaz (eksikler süresi dolduysa, kadro penceredeyse). */
 async function refreshOne(t: Target, row: Row | null, now: number, force = false) {
+  if (t.afId == null || !hasApiFootballKey()) return refreshFotmob(t, row, now, force);
   const out = { calls: 0, injuries: false, lineups: false, errors: [] as string[] };
   const patch: Record<string, unknown> = {};
   const nowIso = new Date(now).toISOString();
@@ -63,13 +98,16 @@ async function refreshOne(t: Target, row: Row | null, now: number, force = false
 
 /** Cron: D..D+2 penceresindeki eşlenmiş maçlar için toplu tazeleme. */
 export async function syncAfContext(days = 3, maxCalls = 80, now = Date.now()) {
-  if (!hasApiFootballKey()) return { ok: false, error: 'API_FOOTBALL_KEY yok', calls: 0 };
   const today = todayYmd();
+  const fotmobOk = await fotmobQuotaOk(now);
   const rows: any[] = [];
   for (let d = 0; d < days; d++) rows.push(...(await listDayFresh(addDays(today, d))).rows.filter((r) => r.covered));
   const ids = rows.map((r) => r.fixtureId);
-  const afIds = await afIdsFor(ids);
-  const targets: Target[] = rows.filter((r) => afIds.has(r.fixtureId)).map((r) => ({ fixtureId: r.fixtureId, afId: afIds.get(r.fixtureId)!, kickoff: r.kickoff, home: r.homeName, away: r.awayName }));
+  const afIds = hasApiFootballKey() ? await afIdsFor(ids) : new Map<number, number>();
+  // Eşlemesi olan → API-Football; olmayan → fotmob4 (kota uygunsa).
+  const targets: Target[] = rows
+    .filter((r) => afIds.has(r.fixtureId) || fotmobOk)
+    .map((r) => ({ fixtureId: r.fixtureId, afId: afIds.get(r.fixtureId) ?? null, kickoff: r.kickoff, home: r.homeName, away: r.awayName }));
   const existing = new Map<number, Row>();
   for (let i = 0; i < targets.length; i += 200) {
     const { data } = await dbFresh().from(TABLE).select('*').in('fixture_id', targets.slice(i, i + 200).map((t) => t.fixtureId));
@@ -85,13 +123,12 @@ export async function syncAfContext(days = 3, maxCalls = 80, now = Date.now()) {
     calls += r.calls; if (r.injuries) injuries++; if (r.lineups) lineups++; errors.push(...r.errors);
     if (errors.some((e) => /limit|403|401/i.test(e))) break;
   }
-  return { ok: errors.length === 0, candidates: targets.length, due: due.length, calls, injuries, lineups, errors };
+  return { ok: errors.length === 0, candidates: targets.length, fotmobQuotaOk: fotmobOk, due: due.length, calls, injuries, lineups, errors: errors.slice(0, 20) };
 }
 
 /** Admin: tek maçı zorla tazele (eksikler her zaman, kadro yoksa). */
 export async function refreshAfContext(fixtureId: number, home: string, away: string, kickoff: string) {
-  const afId = (await afIdsFor([fixtureId])).get(fixtureId);
-  if (!afId) return { ok: false, error: 'eşleme yok' };
+  const afId = hasApiFootballKey() ? ((await afIdsFor([fixtureId])).get(fixtureId) ?? null) : null;
   const { data } = await dbFresh().from(TABLE).select('*').eq('fixture_id', fixtureId).maybeSingle();
   const r = await refreshOne({ fixtureId, afId, kickoff, home, away }, (data as Row) ?? null, Date.now(), true);
   return { ok: r.errors.length === 0, ...r };
@@ -108,9 +145,9 @@ export const getAfContext = unstable_cache(
     const now = Date.now();
     const needLineups = lineupsDue(kickoff, now, !!row?.lineups?.length);
     const needInjuries = !row?.injuries_at && injuriesDue(kickoff, now, null);
-    if ((needLineups || needInjuries) && hasApiFootballKey()) {
-      const afId = (await afIdsFor([fixtureId])).get(fixtureId);
-      if (afId) {
+    if (needLineups || needInjuries) {
+      const afId = hasApiFootballKey() ? ((await afIdsFor([fixtureId])).get(fixtureId) ?? null) : null;
+      if (afId != null || (await fotmobQuotaOk(now))) {
         const r = await refreshOne({ fixtureId, afId, kickoff, home, away }, row, now);
         if (r.injuries || r.lineups) {
           const { data: fresh } = await dbFresh().from(TABLE).select('*').eq('fixture_id', fixtureId).maybeSingle();
