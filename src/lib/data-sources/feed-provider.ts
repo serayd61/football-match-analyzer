@@ -112,15 +112,15 @@ export function fotmob4Request(legacyPath: string): FeedRequest | null {
       };
     }
     case '/football-get-match-teamnews': {
-      // 2026-12-07: eksikler (sakat/cezalı) + kadro. Aynı /match/details gövdesinin
-      // content.lineup bölümü; maç sayfası ayrıntısından ayrı yol (adapt farklı).
+      // 2026-12-07: eksikler (sakat/cezalı) + kadro. fotmob4 /match/details yalnız
+      // {general, header, ongoing} döndürüyor (content yok) → ayrı /match/details/lineup ucu.
       const id = q.get('eventid');
       if (!id) return null;
       return {
-        path: `${V1}/match/details?match_id=${encodeURIComponent(id)}`,
+        path: `${V1}/match/details/lineup?match_id=${encodeURIComponent(id)}`,
         // 2026-12-07: ilk canlı çalışmada 23 maçın hepsi boş geldi → biçim farklı olabilir.
         // Gövdenin tamamı da döner; ayrıştırıcı lineup bulamazsa derin arar ve biçimi loglar.
-        adapt: (j) => (j && typeof j === 'object' && !Array.isArray(j) && j.error !== true ? { lineup: j?.content?.lineup ?? j?.lineup ?? null, body: j } : null),
+        adapt: (j) => (j && typeof j === 'object' && !Array.isArray(j) && j.error !== true ? { lineup: j?.content?.lineup ?? j?.lineup ?? (j?.homeTeam && j?.awayTeam ? j : null), body: j } : null),
       };
     }
     case '/football-get-league-detail': {

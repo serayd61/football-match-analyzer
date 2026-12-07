@@ -58,7 +58,8 @@ test('özet metni ve fotmob4 yolu', () => {
   assert.match(s, /Villarreal eksikleri: Gerard Moreno \(Injured; dönüş: Late December 2026\)/);
   assert.equal(teamNewsSummary([], null, 'A', 'B'), null);
   const req = fotmob4Request('/football-get-match-teamnews?eventid=6106329')!;
-  assert.match(req.path, /match\/details\?match_id=6106329/);
+  assert.match(req.path, /match\/details\/lineup\?match_id=6106329/);
+  assert.equal(req.adapt({ homeTeam: { starters: [] }, awayTeam: { starters: [] } })?.lineup?.homeTeam?.starters?.length, 0);
   assert.deepEqual(req.adapt({ general: {}, content: { lineup: { lineupType: 'x' } } })?.lineup, { lineupType: 'x' });
   assert.equal(req.adapt({ error: true }), null);
   assert.equal(req.adapt([1]), null);
