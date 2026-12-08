@@ -6,6 +6,7 @@ import { SITE_URL } from '@/lib/seo';
 import { PLAN_PRICES } from '@/lib/site/plans';
 import { buildPlayLaunchEmail } from '@/lib/email-play-launch';
 import { buildWinbackEmail, type WinbackEmailInput } from '@/lib/email-winback';
+import { checkoutReasonUrl, PLAY_STORE_URL } from '@/lib/campaign';
 
 // Fiyat metinleri tek kaynaktan (lib/site/plans.ts); e-postalarda sabit yazma.
 const DEFAULT_MONTHLY_PRICE = `$${PLAN_PRICES.monthly.amount.toFixed(2)}`;
@@ -598,6 +599,8 @@ Unsubscribe: ${o.unsubscribeUrl}`;
 // "bugün düzelttik" yok; cron her gün yeni terk edilmiş checkout'lara koşar.
 export interface CheckoutRecoveryOpts {
   pricingUrl: string;
+  /** "Neden yarım kaldı" tek tıklık bağlantıları (2026-12-08); false → blok basılmaz. */
+  reasons?: boolean;
   unsubscribeUrl: string;
   monthly: number;
   yearly: number | null;
@@ -605,6 +608,22 @@ export interface CheckoutRecoveryOpts {
   promoMonthly: number;
   promoMonths: number;
 }
+// "Neden yarım kaldı?" (2026-12-08): dört tek tıklık bağlantı → /api/checkout-reason.
+// Cevap funnel_events'e yazılır; ops raporu sayar. Kişi başına imzalı bağlantı.
+const REASON_LABELS: Array<[string, string]> = [
+  ['card', 'My card was declined'],
+  ['price', 'The price is too high for me'],
+  ['method', "My payment method isn't there"],
+  ['later', 'I just wanted to look around'],
+];
+function reasonBlock(to: string): string {
+  const links = REASON_LABELS.map(([r, label]) =>
+    `<a href="${checkoutReasonUrl(to, r)}" style="display:block;margin:6px 0;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a;text-decoration:none;font-size:14px">${label}</a>`).join('');
+  return `<div style="margin:22px 0 8px;padding:14px;background:#f8fafc;border-radius:10px">
+    <p style="margin:0 0 8px;font-size:14px;font-weight:600">What stopped you? One tap tells us:</p>${links}</div>`;
+}
+const reasonText = (to: string) => `What stopped you? One tap tells us:\n${REASON_LABELS.map(([r, label]) => `- ${label}: ${checkoutReasonUrl(to, r)}`).join('\n')}`;
+
 export async function sendCheckoutRecoveryEmail(to: string, o: CheckoutRecoveryOpts): Promise<void> {
   if (!RESEND_API_KEY) throw new Error('RESEND_API_KEY is not configured');
   const resend = new Resend(RESEND_API_KEY);
@@ -617,13 +636,36 @@ export async function sendCheckoutRecoveryEmail(to: string, o: CheckoutRecoveryO
     ${o.promoCode ? `<p style="text-align:center;font-size:14px;margin:18px 0 6px"><span style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:8px 14px;display:inline-block">Code <strong>${o.promoCode}</strong> at checkout = 50% off your first ${o.promoMonths} months: <strong>$${o.promoMonthly.toFixed(2)}/month</strong> instead of $${o.monthly.toFixed(2)}. Valid until 31 Dec 2026.</span></p>` : ''}
     <p>Pro is $${o.monthly.toFixed(2)}/month${yearly}, cancel any time from your account.</p>
     ${trialBtn(o.pricingUrl, 'Finish the checkout →')}
+    ${o.reasons === false ? '' : reasonBlock(to)}
     <p style="font-size:13px;color:#64748b;text-align:center">Still stuck? Reply to this email and tell us which method you tried — we read every reply.</p>`;
   const html = trialShell('Your payment can still go through', 'Checkout update', body, o.unsubscribeUrl);
   const text = `You opened the Pro checkout but the payment didn't go through.
 If a card was the problem: the checkout also takes PayPal, Google Pay, Apple Pay and Link.${o.promoCode ? `
 Code ${o.promoCode} at checkout = 50% off your first ${o.promoMonths} months ($${o.promoMonthly.toFixed(2)}/month instead of $${o.monthly.toFixed(2)}), valid until 31 Dec 2026.` : ''}
 Pro is $${o.monthly.toFixed(2)}/month${o.yearly ? ` or $${o.yearly.toFixed(2)}/year` : ''}, cancel any time: ${o.pricingUrl}
+${o.reasons === false ? '' : `\n${reasonText(to)}`}
 Still stuck? Reply to this email and tell us which method you tried.
+Unsubscribe: ${o.unsubscribeUrl}`;
+  const { error } = await resend.emails.send({ from: EMAIL_FROM, to, subject, html, text, headers: { 'List-Unsubscribe': `<${o.unsubscribeUrl}>` } });
+  if (error) throw new Error(error.message);
+}
+
+// İkinci dokunuş (2026-12-08): ilk kurtarma mailinden ≥3 gün sonra, hâlâ ödememiş ve
+// anketi cevaplamamış kişiye kısa hatırlatma. Kart yerine diğer yolları öne çıkarır.
+export async function sendCheckoutRecoveryFollowupEmail(to: string, o: CheckoutRecoveryOpts): Promise<void> {
+  if (!RESEND_API_KEY) throw new Error('RESEND_API_KEY is not configured');
+  const resend = new Resend(RESEND_API_KEY);
+  const subject = 'Quick question about your Pro checkout';
+  const body = `
+    <p>A few days ago your Pro checkout didn't finish. We'd like to fix whatever got in the way, so one tap below tells us what happened.</p>
+    ${reasonBlock(to)}
+    <p>If a card is the problem, two other ways work: the website checkout also takes <strong>PayPal</strong>, <strong>Google Pay</strong> and <strong>Apple Pay</strong>, and on Android you can subscribe inside our app with <strong>Google Play</strong>.</p>
+    ${trialBtn(o.pricingUrl, `See plans, from $${o.monthly.toFixed(2)}/month →`)}
+    ${trialPlay(PLAY_STORE_URL)}`;
+  const html = trialShell('What got in the way?', 'Checkout follow-up', body, o.unsubscribeUrl);
+  const text = `A few days ago your Pro checkout didn't finish. One tap tells us what happened.
+${reasonText(to)}
+Other ways to pay: PayPal, Google Pay or Apple Pay on the website (${o.pricingUrl}), or Google Play inside the Android app (${PLAY_STORE_URL}).
 Unsubscribe: ${o.unsubscribeUrl}`;
   const { error } = await resend.emails.send({ from: EMAIL_FROM, to, subject, html, text, headers: { 'List-Unsubscribe': `<${o.unsubscribeUrl}>` } });
   if (error) throw new Error(error.message);

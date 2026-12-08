@@ -61,3 +61,31 @@ export function selectRecoveryRecipients(
   // En çok deneyen önce: canary/limit ile ilk partide en sıcak adaylar gider.
   return out.sort((a, b) => b.attempts - a.attempts || b.lastAttempt.localeCompare(a.lastAttempt));
 }
+
+// ---- İkinci dokunuş (2026-12-08) --------------------------------------------
+// İlk kurtarma mailinden en az `minDays` (3), en çok `maxDays` (14) gün geçmiş,
+// hâlâ abone olmamış, "neden yarım kaldı" sorusunu cevaplamamış ve ikinciyi
+// almamış kişiye bir kez daha yazılır. Kaynak: email_campaign_log (Stripe'a gitmez).
+export const CHECKOUT_FOLLOWUP_KEY = 'checkout-recovery-2';
+
+export interface FirstTouch { email: string; sentAt: string }
+
+export function selectFollowupRecipients(
+  firstTouches: FirstTouch[],
+  opts: { followupSent?: Set<string>; subscribed?: Set<string>; unsubscribed?: Set<string>; answered?: Set<string>; exclude?: Set<string>; now?: number; minDays?: number; maxDays?: number } = {},
+): string[] {
+  const now = opts.now ?? Date.now();
+  const min = (opts.minDays ?? 3) * 86_400_000;
+  const max = (opts.maxDays ?? 14) * 86_400_000;
+  const out = new Set<string>();
+  for (const f of firstTouches) {
+    const email = (f.email || '').toLowerCase().trim();
+    const t = Date.parse(f.sentAt);
+    if (!email || !Number.isFinite(t)) continue;
+    const age = now - t;
+    if (age < min || age > max) continue;
+    if (opts.followupSent?.has(email) || opts.subscribed?.has(email) || opts.unsubscribed?.has(email) || opts.answered?.has(email) || opts.exclude?.has(email)) continue;
+    out.add(email);
+  }
+  return [...out];
+}
