@@ -6,6 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { sendPaymentFailedEmail } from '@/lib/email';
 import Stripe from 'stripe';
 import { REGIONAL_PLAN_IDS, isRegionalCountry } from '@/lib/site/regional';
+import { logFunnelEvent } from '@/lib/site/funnel';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -177,6 +178,9 @@ export async function POST(request: NextRequest) {
         let userId = session.metadata?.userId || null;
         if (!userId) userId = await resolveUserId(customerId, email);
 
+        // Huni (2026-12-08): ödeme tamamlandı. ref = session id (checkout_started ile eşleşir).
+        await logFunnelEvent({ event: 'checkout_paid', email, plan: session.metadata?.plan || null, country: session.metadata?.ipCountry || null, channel: 'web', ref: session.id });
+
         // Bölgesel $19 / $2,99 (2026-11-16): fatura adresi Afrika dışındaysa yalnız
         // logla (VPN ile alınmış olabilir). İptal yok; sayı büyürse kural gelir.
         if (REGIONAL_PLAN_IDS.has(session.metadata?.plan || '')) {
@@ -209,6 +213,21 @@ export async function POST(request: NextRequest) {
         } else {
           console.warn('[stripe-webhook] checkout.session.completed: no user match', customerId, email);
         }
+        break;
+      }
+
+      // Huni (2026-12-08): ödenmeden 24 saatte kapanan checkout. Stripe panelinde
+      // webhook uç noktasına bu olayın eklenmesi gerekir; eklenmezse sayı 0 kalır.
+      case 'checkout.session.expired': {
+        const session = event.data.object as Stripe.Checkout.Session;
+        await logFunnelEvent({
+          event: 'checkout_expired',
+          email: session.customer_details?.email || session.customer_email || null,
+          plan: session.metadata?.plan || null,
+          country: session.metadata?.ipCountry || null,
+          channel: 'web',
+          ref: session.id,
+        });
         break;
       }
 
