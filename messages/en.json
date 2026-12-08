@@ -1425,7 +1425,10 @@
       "founderTitle": "Founder offer: {pct}% off your first {months} months",
       "founderText": "Monthly Pro is {price}/month for the first {months} months, then {full}/month. Applied automatically at checkout, no code needed. Cancel anytime.",
       "founderLeft": "{h} hours left",
-      "founderSignIn": "Sign in with the account this offer was sent to and it is applied automatically."
+      "founderSignIn": "Sign in with the account this offer was sent to and it is applied automatically.",
+      "billingWeekly": "Weekly",
+      "perWeek": "week",
+      "noteWeekly": "Billed weekly · cancel anytime"
     },
     "performance": {
       "title": "Track record",

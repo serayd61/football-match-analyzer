@@ -1425,7 +1425,10 @@
       "founderTitle": "Kurucu teklifi: ilk {months} ay %{pct} indirim",
       "founderText": "Aylık Pro ilk {months} ay {price}/ay, sonra {full}/ay. İndirim ödeme sayfasında otomatik uygulanır, kod gerekmez. İstediğin zaman iptal edebilirsin.",
       "founderLeft": "{h} saat kaldı",
-      "founderSignIn": "Teklifin gönderildiği hesapla giriş yap, indirim otomatik uygulanır."
+      "founderSignIn": "Teklifin gönderildiği hesapla giriş yap, indirim otomatik uygulanır.",
+      "billingWeekly": "Haftalık",
+      "perWeek": "hafta",
+      "noteWeekly": "Haftalık faturalanır · istediğin zaman iptal"
     },
     "performance": {
       "title": "Karne",

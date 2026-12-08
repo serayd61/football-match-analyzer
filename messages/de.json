@@ -1425,7 +1425,10 @@
       "founderTitle": "Gründerangebot: {pct}% Rabatt auf die ersten {months} Monate",
       "founderText": "Pro monatlich kostet in den ersten {months} Monaten {price}/Monat, danach {full}/Monat. Wird beim Checkout automatisch abgezogen, kein Code nötig. Jederzeit kündbar.",
       "founderLeft": "Noch {h} Stunden",
-      "founderSignIn": "Melde dich mit dem Konto an, an das dieses Angebot ging – der Rabatt wird automatisch angewendet."
+      "founderSignIn": "Melde dich mit dem Konto an, an das dieses Angebot ging – der Rabatt wird automatisch angewendet.",
+      "billingWeekly": "Wöchentlich",
+      "perWeek": "Woche",
+      "noteWeekly": "Wöchentliche Abrechnung · jederzeit kündbar"
     },
     "performance": {
       "title": "Bilanz",

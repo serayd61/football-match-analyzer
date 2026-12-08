@@ -31,9 +31,13 @@ export async function POST(request: NextRequest) {
     // alınmaz; ülke yalnız sunucuda, Vercel başlığından okunur.
     const ipCountry = countryFromHeaders(request.headers);
     const inRegion = isRegionalCountry(ipCountry);
+    // Haftalık (2026-12-08): Afrika'da yalnız bölgesel $0,99; price yoksa plan yok
+    // (aşağıdaki stripePriceId kontrolü 503 döner), standart $2,99'a düşülmez.
     const planId: PlanId = requested === 'PRO_YEARLY'
       ? (inRegion && regionalYearlyEnabled() ? 'PRO_YEARLY_PPP' : 'PRO_YEARLY')
-      : (inRegion && regionalMonthlyEnabled() ? 'PRO_PPP' : 'PRO');
+      : requested === 'PRO_WEEKLY'
+        ? (inRegion ? 'PRO_WEEKLY_PPP' : 'PRO_WEEKLY')
+        : (inRegion && regionalMonthlyEnabled() ? 'PRO_PPP' : 'PRO');
     const plan = PLANS[planId];
     if (!plan.stripePriceId) {
       console.error(`[create-checkout] price id missing for ${planId} (env not set)`);

@@ -38,7 +38,7 @@ test('aylık seçimi: bölge + env açık → 2.99; aksi hâlde 9.90', () => {
   assert.deepEqual(monthlyAmountFor('DE', true), { amount: 9.9, regional: false });
   assert.deepEqual(monthlyAmountFor('NG', false), { amount: 9.9, regional: false }, 'env yoksa bölgesel kapalı');
   assert.equal(REGIONAL_MONTHLY.amount, 2.99);
-  assert.deepEqual([...REGIONAL_PLAN_IDS].sort(), ['PRO_PPP', 'PRO_YEARLY_PPP']);
+  assert.deepEqual([...REGIONAL_PLAN_IDS].sort(), ['PRO_PPP', 'PRO_WEEKLY_PPP', 'PRO_YEARLY_PPP']);
 });
 
 test('pricesFor: ikisi birden; yalnız biri açıksa karışık ama regional=true', () => {
@@ -61,4 +61,13 @@ test('dört dilde regionalNote çevirisi var ve dört yer tutucu tam', async () 
     const txt = JSON.parse(readFileSync(`messages/${l}.json`, 'utf8')).v2.pricing.regionalNote as string;
     for (const ph of ['{monthly}', '{yearly}', '{stdMonthly}', '{stdYearly}']) assert.ok(txt.includes(ph), `${l} ${ph}`);
   }
+});
+
+test('haftalık: Afrika yalnız $0.99 bölgesel, diğerleri $2.99; price yoksa gizli', async () => {
+  const { weeklyFor } = await import('../src/lib/site/regional');
+  assert.deepEqual(weeklyFor('NG', { regional: true, standard: true }), { amount: 0.99, regional: true });
+  assert.equal(weeklyFor('NG', { regional: false, standard: true }), null, 'Afrikaya $2.99 haftalık gösterilmez');
+  assert.deepEqual(weeklyFor('DE', { regional: true, standard: true }), { amount: 2.99, regional: false });
+  assert.equal(weeklyFor('DE', { regional: true, standard: false }), null);
+  assert.deepEqual(weeklyFor(null, { regional: false, standard: true }), { amount: 2.99, regional: false });
 });

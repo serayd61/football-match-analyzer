@@ -38,6 +38,9 @@ Play RTDN (Pub/Sub push) → POST /api/play/rtdn?secret=…
    - `fa_pro_monthly`, base plan `monthly` (P1M), $9.90 (bölgesel fiyatları
      Play türetir; Afrika için aşağıdaki "Bölgesel fiyat" bölümü).
    - `fa_pro_yearly`, base plan `yearly` (P1Y), $49.
+   - `fa_pro_weekly`, base plan `weekly` (P1W), $2.99 (2026-12-08). Afrika
+     $0,99'u `scripts/play-regional-prices.ts --apply` yazar. Ürün yokken
+     uygulama yalnız aylık/yıllığı gösterir; uygulama güncellemesi gerekmez.
    Ürün adları mağaza metniyle aynı dilde, kumar çağrışımı YOK
    ("Pro subscription — statistics and analysis").
    Id'ler koddaki `PLAY_PRODUCTS` (play-shared.ts) ve
