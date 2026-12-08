@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { track } from '@/lib/analytics';
 import PlayPurchase, { type PlayLabels } from './PlayPurchase';
+import { PLAY_PAY_ALT_URL, type PlayAlt } from '@/lib/site/play-methods';
 
 type Labels = {
   title: string; lead: string;
@@ -15,6 +16,7 @@ type Labels = {
   twaSignIn: string;
   appUpdateNote: string; appUpdateCta: string; playUnavailable: string; playRetry: string;
   playNote: string; playSuccess: string; playPending: string; playError: string; playManage: string;
+  playAltTitle: string; playAltText: string; playAltCta: string; playAltCancelled: string;
 };
 
 export type Billing = 'monthly' | 'yearly';
@@ -25,7 +27,7 @@ export type Billing = 'monthly' | 'yearly';
 // rendered (Play payments policy — see src/lib/site/twa.ts).
 // 2026-11-04: monthly / yearly toggle (yearly only when the server says the
 // Stripe price exists) and the year-end promo note on the monthly view.
-export default function PlanChooser({ locale, signedIn, isPro, purchasable = true, accountId = null, price, yearlyPrice, yearlyEnabled = false, regional = false, promo, labels: l }: {
+export default function PlanChooser({ locale, signedIn, isPro, purchasable = true, accountId = null, price, yearlyPrice, yearlyEnabled = false, regional = false, promo, playAlt = null, cancelled = false, labels: l }: {
   locale: string; signedIn: boolean; isPro: boolean; purchasable?: boolean;
   /** signed-in user id — Play Billing attribution (obfuscatedExternalAccountId) */
   accountId?: string | null;
@@ -36,6 +38,10 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
   regional?: boolean;
   /** active promotion code for the monthly plan (null when the campaign is over) */
   promo?: string | null;
+  /** Africa: Google Play as a second way to pay (lib/site/play-methods.ts); null hides the box */
+  playAlt?: PlayAlt | null;
+  /** back from a Stripe checkout closed without paying (?payment=cancelled) */
+  cancelled?: boolean;
   labels: Labels;
 }) {
   const router = useRouter();
@@ -68,6 +74,15 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
     setLoading(false);
   };
 
+  const playBox = purchasable && !isPro && playAlt ? (
+    <div className={`rounded-[10px] border px-4 py-3 text-[14px] ${cancelled ? 'border-s-accent bg-s-surface' : 'border-s-line bg-s-surface'}`} data-play-alt={playAlt.country}>
+      <p className="font-semibold">{l.playAltTitle}</p>
+      <p className="mt-1 text-s-muted">{l.playAltText}</p>
+      <a href={PLAY_PAY_ALT_URL} target="_blank" rel="noopener" className="btn btn-secondary btn-sm mt-3" data-cta="pricing_play_alt"
+        onClick={() => track.ctaClick(cancelled ? 'pricing_play_alt_cancelled' : 'pricing_play_alt', playAlt.country)}>{l.playAltCta}</a>
+    </div>
+  ) : null;
+
   return (
     <>
       {/* Top grid */}
@@ -77,6 +92,9 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
           <p className="max-w-[440px] text-[16px] text-s-muted">{l.lead}</p>
         </div>
       </div>
+
+      {cancelled && playBox && <p role="status" className="mb-3 text-[14px] font-semibold text-s-accent-700">{l.playAltCancelled}</p>}
+      {cancelled && playBox && <div className="mb-6">{playBox}</div>}
 
       {/* Billing toggle (only when the yearly plan exists and prices are shown) */}
       {purchasable && yearlyEnabled && (
@@ -151,6 +169,7 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
             </button>
           )}
           {purchasable && !signedIn && <p className="text-[13px] text-s-muted">{l.signInFirst}</p>}
+          {!cancelled && playBox}
           {error && <p role="alert" className="risk-note">{error}</p>}
         </section>
       </div>

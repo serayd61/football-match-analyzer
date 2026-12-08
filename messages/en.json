@@ -1416,7 +1416,12 @@
       "playSuccess": "You're Pro now. It can take a few seconds to activate everywhere.",
       "playPending": "Your payment is still pending. Pro unlocks as soon as Google Play confirms it.",
       "playError": "The purchase didn't complete and you were not charged. Please try again.",
-      "playManage": "Your Pro subscription is managed through Google Play (Play Store → Subscriptions)."
+      "playManage": "Your Pro subscription is managed through Google Play (Play Store → Subscriptions).",
+      "playAltTitle": "Card not working? Pay with Google Play",
+      "playAltText": "On Android you can subscribe in our app and pay through Google Play, including {methods}. Prices are in your local currency.",
+      "playAltGeneric": "On Android you can subscribe in our app and pay through Google Play with the payment method saved in your Google account. Prices are in your local currency.",
+      "playAltCta": "Open in Google Play →",
+      "playAltCancelled": "Payment didn't go through? You can also pay through Google Play."
     },
     "performance": {
       "title": "Track record",
