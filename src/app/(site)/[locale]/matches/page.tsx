@@ -10,6 +10,7 @@ import PublicMatchList from '@/components/site/PublicMatchList';
 import JsonLd from '@/components/site/JsonLd';
 import { breadcrumbJsonLd } from '@/lib/site/jsonld';
 import { REGISTER_HREF, SIGNIN_HREF } from '@/lib/site/auth-links';
+import { splitRecentForHub } from '@/lib/site/hub-split';
 
 // Herkese açık maç merkezi (SEO, 2026-10-10): kapsamdaki liglerin önümüzdeki
 // 7 gününün fikstürü + son 3 günün sonuçları, her satır /matches/{slug} ön
@@ -39,9 +40,26 @@ export default async function MatchesHubPage({ params: { locale } }: { params: {
   // Son veri yazımı (satırların updated_at'i) — "şimdi" değil, gerçek güncelleme.
   const updated = [...upcoming, ...recent].reduce<string | null>((m, r) => (r.updatedAt && (!m || r.updatedAt > m) ? r.updatedAt : m), null);
 
-  const recentResults = recent.length > 0 && (
+  // TR: sonuçlar önce (#266), ama yalnız en son günün kısa bloğu; kalan satırlar yaklaşan maçlardan
+  // sonra gelir (hub-split.ts). Diğer diller: tüm sonuçlar eskisi gibi altta, tek blok.
+  const recentFirst = locale === 'tr' && recent.length > 0;
+  const { top, rest } = splitRecentForHub(recent);
+  const perfLink = <Link href="/performance" className="underline underline-offset-4">{tn('performance')}</Link>;
+  const recentTop = (
     <section className="mt-10" aria-labelledby="recent-h">
-      <SectionTitle id="recent-h" title={t('recentH')} sub={t('recentSub')} meta={<Link href="/performance" className="underline underline-offset-4">{tn('performance')}</Link>} />
+      <SectionTitle id="recent-h" title={t('recentH')} sub={t('recentSub')} meta={rest.length > 0 ? <a href="#recent-more-h" className="underline underline-offset-4">{t('recentMoreH')}</a> : perfLink} />
+      <div className="mt-4"><PublicMatchList rows={top} groupBy="day" /></div>
+    </section>
+  );
+  const recentRest = rest.length > 0 && (
+    <section className="mt-10" aria-labelledby="recent-more-h">
+      <SectionTitle id="recent-more-h" title={t('recentMoreH')} meta={perfLink} />
+      <div className="mt-4"><PublicMatchList rows={rest} groupBy="day" /></div>
+    </section>
+  );
+  const recentAll = recent.length > 0 && (
+    <section className="mt-10" aria-labelledby="recent-h">
+      <SectionTitle id="recent-h" title={t('recentH')} sub={t('recentSub')} meta={perfLink} />
       <div className="mt-4"><PublicMatchList rows={recent} groupBy="day" /></div>
     </section>
   );
@@ -60,9 +78,9 @@ export default async function MatchesHubPage({ params: { locale } }: { params: {
         <Link href="/matches/today" className="chip chip-sm">{t('linkToday')}</Link>
         <Link href="/matches/tomorrow" className="chip chip-sm">{t('linkTomorrow')}</Link>
       </nav>
-      {locale === 'tr' && recentResults}
+      {recentFirst && recentTop}
 
-      <section className={locale === 'tr' && recentResults ? 'mt-10' : undefined} aria-labelledby="upcoming-h">
+      <section className={recentFirst ? 'mt-10' : undefined} aria-labelledby="upcoming-h">
         <SectionTitle id="upcoming-h" title={t('upcomingH')} sub={t('upcomingSub')} />
         <div className="mt-4">
           {upcoming.length ? <PublicMatchList rows={upcoming} groupBy="day" /> : <EmptyState title={t('empty')} lead={t('emptyLead')} />}
@@ -80,7 +98,7 @@ export default async function MatchesHubPage({ params: { locale } }: { params: {
         </div>
       </aside>
 
-      {locale !== 'tr' && recentResults}
+      {recentFirst ? recentRest : recentAll}
 
       <nav className="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t border-s-line pt-4 text-sm" aria-label={t('moreNav')}>
         <Link href="/leagues" className="underline underline-offset-4">{t('linkLeagues')}</Link>

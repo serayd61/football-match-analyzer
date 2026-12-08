@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { track } from '@/lib/analytics';
 import PasswordInput from '@/components/site/PasswordInput';
+import { RETURN_KEY, decodeReturn } from '@/lib/site/return-path';
 
 type Labels = {
   name: string; email: string; password: string; signIn: string; register: string; google: string;
@@ -14,8 +15,8 @@ type Labels = {
 
 // Credentials + Google sign-in (button only when the provider is configured —
 // lib/auth googleEnabled), and registration (POST /api/auth/register, then sign-in). Fields: `.field` label 12px + `.input` 40px, 0 radius.
-export default function LoginForm({ locale, callbackUrl, initialMode, forgotHref, googleEnabled = false, initialError = '', labels: l }: {
-  locale: string; callbackUrl: string; initialMode: 'signin' | 'register'; forgotHref: string; googleEnabled?: boolean; initialError?: string; labels: Labels;
+export default function LoginForm({ locale, callbackUrl, explicitCallback = false, initialMode, forgotHref, googleEnabled = false, initialError = '', labels: l }: {
+  locale: string; callbackUrl: string; /** URL'de geçerli bir ?callbackUrl= vardı: saklanan dönüş yolu onu ezmez */ explicitCallback?: boolean; initialMode: 'signin' | 'register'; forgotHref: string; googleEnabled?: boolean; initialError?: string; labels: Labels;
 }) {
   const [mode, setMode] = useState<'signin' | 'register'>(initialMode);
   const [name, setName] = useState('');
@@ -23,6 +24,16 @@ export default function LoginForm({ locale, callbackUrl, initialMode, forgotHref
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(initialError);
+
+  // Giriş sonrası hedef: açık callbackUrl > geldiği sayfa (30 dk içinde, aynı kaynak) > panel.
+  const target = () => {
+    if (explicitCallback) return callbackUrl;
+    try {
+      const back = decodeReturn(window.sessionStorage.getItem(RETURN_KEY), Date.now());
+      window.sessionStorage.removeItem(RETURN_KEY);
+      return back ?? callbackUrl;
+    } catch { return callbackUrl; }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +51,7 @@ export default function LoginForm({ locale, callbackUrl, initialMode, forgotHref
       const result = await signIn('credentials', { email, password, redirect: false });
       if (result?.error) { setError(l.errorInvalid); setLoading(false); return; }
       if (mode === 'signin') track.login('credentials');
-      window.location.assign(callbackUrl);
+      window.location.assign(target());
     } catch {
       setError(l.errorGeneral);
       setLoading(false);
@@ -67,7 +78,7 @@ export default function LoginForm({ locale, callbackUrl, initialMode, forgotHref
         </label>
         <button type="submit" disabled={loading} className="btn btn-primary btn-lg btn-block mt-1">{loading ? l.processing : mode === 'register' ? l.register : l.signIn}</button>
       </form>
-      {googleEnabled && <button type="button" onClick={() => { track.login('google'); signIn('google', { callbackUrl }); }} className="btn btn-secondary btn-lg btn-block">{l.google}</button>}
+      {googleEnabled && <button type="button" onClick={() => { track.login('google'); signIn('google', { callbackUrl: target() }); }} className="btn btn-secondary btn-lg btn-block">{l.google}</button>}
       <p className="text-[13px] text-s-muted">
         {mode === 'signin' ? (
           <>{l.noAccount} <button type="button" onClick={() => { setMode('register'); setError(''); }} className="font-semibold text-s-ink hover:text-s-accent-600">{l.startFree}</button>
