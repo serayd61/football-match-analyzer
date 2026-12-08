@@ -575,7 +575,7 @@ export async function sendTrialEndedEmail(to: string, o: TrialEmailOpts): Promis
   const hi = o.name ? ` ${o.name}` : '';
   const subject = `Your trial has ended — Pro continues from $${o.fullPrice.toFixed(2)}/month`;
   const body = `
-    <p>Hi${hi}, your 7-day trial is over. The predictions, the goal-model details and the value radar are now closed for your account; the public track record stays open.</p>
+    <p>Hi${hi}, your 7-day trial is over and your account is now on the <strong>free plan</strong>: every day a few matches stay open in full on the site (the same ones we post on Telegram), and the public track record stays open. The rest of the predictions, the goal-model details and the value radar are Pro.</p>
     ${trialStats(o.stats)}
     <p>Pro is <strong>${trialPriceLine(o)}</strong>, cancel any time. The checkout takes <strong>card</strong>, <strong>PayPal</strong>, <strong>Google Pay</strong> and <strong>Apple Pay</strong>.</p>
     ${trialPromo(o)}
@@ -583,7 +583,7 @@ export async function sendTrialEndedEmail(to: string, o: TrialEmailOpts): Promis
     <p style="font-size:13px;color:#64748b;text-align:center">This button opens the website checkout. In the Android app you can also subscribe with Google Play: update the app, then open Plans. Either way, sign in with the same account and Pro is applied automatically.</p>
     <p style="font-size:13px;color:#64748b;text-align:center">Something in the way? Reply to this email — we read every reply.</p>`;
   const html = trialShell('Your trial has ended', 'Trial ended', body, o.unsubscribeUrl);
-  const text = `Hi${hi}, your 7-day trial is over. Predictions, goal-model details and the value radar are now closed for your account.${o.stats && o.stats.n >= 10 ? ` Last 7 days: ${o.stats.won}/${o.stats.n} showcase picks correct.` : ''}
+  const text = `Hi${hi}, your 7-day trial is over and your account is now on the free plan: every day a few matches stay open in full on the site. The rest of the predictions, goal-model details and the value radar are Pro.${o.stats && o.stats.n >= 10 ? ` Last 7 days: ${o.stats.won}/${o.stats.n} showcase picks correct.` : ''}
 Pro is ${trialPriceText(o)}, cancel any time. Card, PayPal, Google Pay or Apple Pay.${trialPromoText(o)}
 Subscribe (in your browser): ${o.pricingUrl}
 Android app: you can also subscribe inside the app with Google Play (update the app, then open Plans). Either way, sign in with the same account and Pro is applied automatically.

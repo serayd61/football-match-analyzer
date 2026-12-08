@@ -22,6 +22,9 @@ import { Page, PageTitle, SectionTitle, EmptyState } from '@/components/site/ui'
 import { Paywall, AnonWall, TrialNotice } from '@/components/site/Paywall';
 import { Crest } from '@/components/site/PredictionTable';
 import LocalTime from '@/components/site/LocalTime';
+import FreeTodayBlock from '@/components/site/FreeTodayBlock';
+import { LockedPick } from '@/components/site/Paywall';
+import { freeFixtures } from '@/lib/site/free-today';
 
 // Karneye uyan maçlar (2026-10-08): günün kapsanan maçlarını maç sayfasındaki
 // "Bu maç karnemizde nerede" ölçeğinden toplu geçirir; pazar pazar yalnız
@@ -58,20 +61,13 @@ export default async function PicksPage({ params: { locale }, searchParams }: { 
   const [t, tc, tm, tv, ta, f] = await Promise.all([
     getTranslations('picks'), getTranslations('common'), getTranslations('match'), getTranslations('v2.predictions'), getTranslations('assessment'), getFormatter(),
   ]);
+  const tp = await getTranslations('paywall');
 
   if (access.state === 'anon') {
     return (
       <Page>
         <div className="rule-b pb-4 pt-8"><h1 className="text-[40px]">{t('title')}</h1></div>
         <AnonWall locale={locale} path={backPath} title={t('title')} />
-      </Page>
-    );
-  }
-  if (access.state === 'expired') {
-    return (
-      <Page>
-        <div className="rule-b pb-4 pt-8"><h1 className="text-[40px]">{t('title')}</h1></div>
-        <Paywall />
       </Page>
     );
   }
@@ -131,6 +127,64 @@ export default async function PicksPage({ params: { locale }, searchParams }: { 
       </td>
     );
   };
+  // Ücretsiz plan (2026-12-08): denemesi biten üye duvar yerine günün kilitli
+  // listesini görür — maç ve pazar açık, seçim bulanık; o gün Telegram'da yayınlanan
+  // ücretsiz maçların seçimi açık. Model %, piyasa farkı ve karne Pro'da kalır.
+  if (access.state === 'expired') {
+    const free = new Set((await freeFixtures()).open);
+    const lockedMarkets = board.markets.filter((m) => m.picks.length > 0);
+    const locked = lockedMarkets.reduce((n, m) => n + m.picks.filter((p) => !free.has(p.fixtureId)).length, 0);
+    return (
+      <Page>
+        <div className="rule-b pb-4 pt-8"><h1 className="text-[40px]">{t('title')}</h1></div>
+        <FreeTodayBlock />
+        <Paywall lockedCount={locked} />
+        {lockedMarkets.length > 0 && (
+          <div className="mb-16 flex flex-col gap-10" data-locked-board>
+            {lockedMarkets.map(({ market, picks }) => (
+              <section key={market}>
+                <SectionTitle title={marketName[market]} meta={t('marketMeta', { n: picks.length })} />
+                <div className="tbl-scroll mt-3">
+                  <table className="text-sm">
+                    <thead className="text-xs uppercase tracking-wider text-s-muted">
+                      <tr className="border-b border-s-line">
+                        <th className="py-1.5 text-left font-medium">{t('colMatch')}</th>
+                        <th className="py-1.5 text-left font-medium">{t('colSelection')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {picks.map((p) => {
+                        const open = free.has(p.fixtureId);
+                        return (
+                          <tr key={`${market}-${p.fixtureId}`} className="border-b border-s-line">
+                            <td className="py-2.5 pr-3">
+                              <span className="flex items-center gap-2">
+                                <span className="flex shrink-0 -space-x-1"><Crest src={p.row.homeCrest} alt="" /><Crest src={p.row.awayCrest} alt="" /></span>
+                                <span className="min-w-0">{p.row.homeName} – {p.row.awayName}</span>
+                              </span>
+                              <span className="mt-0.5 block text-xs text-s-muted">{outside.label(p.row)} · <LocalTime iso={p.row.kickoff} format="time" /></span>
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {open ? (
+                                <Link href={`/predictions/${p.fixtureId}`} className="font-semibold hover:underline">
+                                  {selection(p)} <span className="ml-1 rounded bg-s-accent-100 px-1.5 py-0.5 text-[11px] font-semibold text-s-accent-700">{tp('freeOpenBadge')}</span>
+                                </Link>
+                              ) : <LockedPick />}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </Page>
+    );
+  }
+
   // Maç sayfasındaki "geri" bağlantısı buraya dönsün (back-link.ts `from=picks`).
   const back = `from=picks${date !== today ? `&date=${date}` : ''}`;
   const dateLabel = f.dateTime(new Date(`${date}T12:00:00Z`), { weekday: 'long', day: 'numeric', month: 'long' });

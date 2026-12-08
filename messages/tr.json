@@ -1088,8 +1088,8 @@
     "focusNote": "\"Kayıt\" dondurulmuş seçimlerin gerçek skoru: liste yayına girdiğinden beri o lig-pazarda kaç seçim tuttu. Küçük sayılara yorum yükleme; aralık karnesi (10+ maç) daha sağlam zemindir."
   },
   "paywall": {
-    "expiredTitle": "7 günlük deneme süren doldu",
-    "expiredLead": "Tahminler, sonuçlar ve lig sayfaları abonelikle devam eder. Aylık veya yıllık, istediğin zaman iptal.",
+    "expiredTitle": "Artık ücretsiz plandasın",
+    "expiredLead": "7 günlük deneme bitti ama hesabın açık kalıyor: her gün birkaç maç tam analizle açık, herkese açık karne de. Pro her maçı, her güçlü seçimi ve değer radarını açar. Aylık veya yıllık, istediğin zaman iptal.",
     "expiredCta": "Planları gör",
     "expiredAlt": "Karneye bak",
     "trialLeft": "{days, plural, =0 {Deneme bugün bitiyor} =1 {Deneme: son 1 gün} other {Deneme: # gün kaldı}}",
@@ -1099,7 +1099,7 @@
     "lockedCta": "7 gün ücretsiz başla",
     "lockedSignIn": "Zaten üyeyim, giriş yap",
     "lockedCount": "{n, plural, =1 {Bugün # maç değerlendirildi} other {Bugün # maç değerlendirildi}}",
-    "expiredKicker": "Üyelere özel",
+    "expiredKicker": "Ücretsiz plan",
     "expiredNote": "Pro sana garanti değil, kalibre olasılık verir. 5–7 tahminlik kayıp serileri sezonda birkaç kez yaşanır.",
     "hiddenPick": "Premium tahmin gizli",
     "unlock": "Pro ile aç →",
@@ -1126,7 +1126,9 @@
     "freeMatchTitle": "Bu maç bugün sana tamamen açık.",
     "freeMatchLead": "Günün ücretsiz maçlarından biri. Pro, {n} ligdeki her maçı yapay zeka yorumu ve Kuponum ile açar.",
     "freeCloseTitle": "Diğer bütün maçlar Pro'da.",
-    "freeCloseNote": "Aylık ya da yıllık, istediğin zaman iptal. Her sonuç herkese açık karnede kalır, tutsa da tutmasa da."
+    "freeCloseNote": "Aylık ya da yıllık, istediğin zaman iptal. Her sonuç herkese açık karnede kalır, tutsa da tutmasa da.",
+    "lockedToday": "{n, plural, =1 {Bugün 1 güçlü seçim sana kilitli} other {Bugün # güçlü seçim sana kilitli}}",
+    "freeOpenBadge": "Bugün açık"
   },
   "account": {
     "metaTitle": "Hesap",

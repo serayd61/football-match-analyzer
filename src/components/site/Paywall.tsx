@@ -33,7 +33,9 @@ export { REGISTER_HREF, SIGNIN_HREF, PRICING_HREF } from '@/lib/site/auth-links'
 // <AppPlansLink>: "See plans" when the billing bridge is there, "Update the
 // app" on older versions. It used to say "subscriptions are not available in
 // this app" and offered no way to buy.
-export async function Paywall() {
+// 2026-12-08: "deneme bitti" duvarı yerine "ücretsiz plan" dili; `lockedCount`
+// verilirse (ör. /picks) o gün kilitli kalan güçlü seçim sayısı da yazılır.
+export async function Paywall({ lockedCount }: { lockedCount?: number } = {}) {
   const t = await getTranslations('paywall');
   const twa = isTwa();
   return (
@@ -42,6 +44,9 @@ export async function Paywall() {
         <p className="kicker">{t('expiredKicker')}</p>
         <h2 id="paywall-title" className="mt-2 text-[30px]">{t('expiredTitle')}</h2>
         <p className="mt-3 max-w-xl text-[15px] text-s-muted">{twa ? t('twaLead') : t('expiredLead')}</p>
+        {lockedCount != null && lockedCount > 0 && (
+          <p className="num mt-3 text-[15px] font-semibold text-s-accent-700" data-locked-count={lockedCount}>{t('lockedToday', { n: lockedCount })}</p>
+        )}
         <div className="mt-6 flex flex-wrap gap-2">
           {twa
             ? <AppPlansLink plans={t('expiredCta')} update={t('appUpdateCta')} className="btn btn-primary" location="paywall_app" />
