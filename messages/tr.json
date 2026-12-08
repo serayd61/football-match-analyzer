@@ -1416,7 +1416,12 @@
       "playSuccess": "Artık Pro'sun. Her yerde etkinleşmesi birkaç saniye sürebilir.",
       "playPending": "Ödemen hâlâ beklemede. Google Play onaylar onaylamaz Pro açılır.",
       "playError": "Satın alma tamamlanmadı ve ücret alınmadı. Lütfen tekrar dene.",
-      "playManage": "Pro aboneliğin Google Play üzerinden yönetiliyor (Play Store → Abonelikler)."
+      "playManage": "Pro aboneliğin Google Play üzerinden yönetiliyor (Play Store → Abonelikler).",
+      "playAltTitle": "Kartın çalışmıyor mu? Google Play ile öde",
+      "playAltText": "Android'de uygulamamızdan abone olup Google Play ile ödeyebilirsin; {methods} dahil. Fiyatlar yerel para biriminde.",
+      "playAltGeneric": "Android'de uygulamamızdan abone olup Google hesabındaki ödeme yöntemiyle Google Play üzerinden ödeyebilirsin. Fiyatlar yerel para biriminde.",
+      "playAltCta": "Google Play'de aç →",
+      "playAltCancelled": "Ödeme tamamlanmadı mı? Google Play ile de ödeyebilirsin."
     },
     "performance": {
       "title": "Karne",

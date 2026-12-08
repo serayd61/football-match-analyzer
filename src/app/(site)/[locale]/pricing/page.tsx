@@ -12,6 +12,7 @@ import { PLAN_PRICES, PROMO, money, promoActive, promoMonthly, yearlyEnabled, ye
 import { countryFromHeaders, pricesFor } from '@/lib/site/regional';
 import { isTwa } from '@/lib/site/twa';
 import { logFunnelEvent } from '@/lib/site/funnel';
+import { playAltFor } from '@/lib/site/play-methods';
 import PlanChooser from './PlanChooser';
 
 // Pricing (Modernist redesign 2026-09-11), localized. Top grid: H1 + intro;
@@ -27,7 +28,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   return { title: t('metaTitle'), description: t('lead'), alternates: alternatesFor(locale as Locale, '/pricing') };
 }
 
-export default async function PricingPage({ params: { locale } }: { params: { locale: string } }) {
+export default async function PricingPage({ params: { locale }, searchParams }: { params: { locale: string }; searchParams?: { payment?: string } }) {
   unstable_setRequestLocale(locale);
   const t = await getTranslations('v2.pricing');
   const access = await getSiteAccess();
@@ -42,6 +43,9 @@ export default async function PricingPage({ params: { locale } }: { params: { lo
   // Bölgesel planlarda kupon alanı kapalı → PRO50 notu da gösterilmez.
   const { monthly: monthlyAmount, yearly: yearlyAmount, regional } = pricesFor(countryFromHeaders(headers()));
   const promo = promoActive() && !regional ? PROMO.code : null;
+  // Afrika: kart yerine Google Play ile ödeme yolu (lib/site/play-methods.ts).
+  const playAlt = purchasable && access.state !== 'pro' ? playAltFor(countryFromHeaders(headers())) : null;
+  const cancelled = searchParams?.payment === 'cancelled';
   // Huni (2026-12-08): oturumlu ziyaret (anonim sayılmaz; rapor kişi başı tekil).
   if (access.email && access.state !== 'pro') {
     await logFunnelEvent({ event: 'pricing_view', email: access.email, country: countryFromHeaders(headers()), channel: purchasable ? 'web' : 'app' });
@@ -60,6 +64,8 @@ export default async function PricingPage({ params: { locale } }: { params: { lo
         yearlyEnabled={yearly}
         regional={regional}
         promo={promo}
+        playAlt={playAlt}
+        cancelled={cancelled}
         labels={{
           title: t('title'), lead: t('lead'),
           freeName: t('freeName'), freeSub: t('freeSub'), freePrice: t('freePrice'), freeFor: t('freeFor'),
@@ -75,6 +81,9 @@ export default async function PricingPage({ params: { locale } }: { params: { lo
           proCta: t('proCta'), proCtaSignedIn: t('proCtaSignedIn'), loading: t('loading'), signInFirst: t('signInFirst'), error: t('error'),
           twaSignIn: t('twaSignIn'),
           appUpdateNote: t('appUpdateNote'), appUpdateCta: t('appUpdateCta'), playUnavailable: t('playUnavailable'), playRetry: t('playRetry'),
+          playAltTitle: t('playAltTitle'),
+          playAltText: playAlt?.methods.length ? t('playAltText', { methods: playAlt.methods.join(', ') }) : t('playAltGeneric'),
+          playAltCta: t('playAltCta'), playAltCancelled: t('playAltCancelled'),
           playNote: t('playNote'), playSuccess: t('playSuccess'), playPending: t('playPending'), playError: t('playError'), playManage: t('playManage'),
         }}
       />

@@ -1416,7 +1416,12 @@
       "playSuccess": "Ora sei Pro. L'attivazione può richiedere qualche secondo.",
       "playPending": "Il pagamento è ancora in sospeso. Pro si sblocca appena Google Play lo conferma.",
       "playError": "L'acquisto non è stato completato e non ti è stato addebitato nulla. Riprova.",
-      "playManage": "Il tuo abbonamento Pro è gestito tramite Google Play (Play Store → Abbonamenti)."
+      "playManage": "Il tuo abbonamento Pro è gestito tramite Google Play (Play Store → Abbonamenti).",
+      "playAltTitle": "La carta non funziona? Paga con Google Play",
+      "playAltText": "Su Android puoi abbonarti nella nostra app e pagare tramite Google Play, anche con {methods}. Prezzi nella tua valuta locale.",
+      "playAltGeneric": "Su Android puoi abbonarti nella nostra app e pagare tramite Google Play con il metodo salvato nel tuo account Google. Prezzi nella tua valuta locale.",
+      "playAltCta": "Apri in Google Play →",
+      "playAltCancelled": "Pagamento non riuscito? Puoi pagare anche tramite Google Play."
     },
     "performance": {
       "title": "Storico",

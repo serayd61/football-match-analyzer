@@ -1416,7 +1416,12 @@
       "playSuccess": "Du bist jetzt Pro. Die Aktivierung kann ein paar Sekunden dauern.",
       "playPending": "Deine Zahlung ist noch ausstehend. Pro wird freigeschaltet, sobald Google Play sie bestätigt.",
       "playError": "Der Kauf wurde nicht abgeschlossen, es wurde nichts abgebucht. Bitte versuche es erneut.",
-      "playManage": "Dein Pro-Abo wird über Google Play verwaltet (Play Store → Abos)."
+      "playManage": "Dein Pro-Abo wird über Google Play verwaltet (Play Store → Abos).",
+      "playAltTitle": "Karte funktioniert nicht? Mit Google Play bezahlen",
+      "playAltText": "Auf Android kannst du in unserer App abonnieren und über Google Play bezahlen, auch mit {methods}. Preise in deiner Landeswährung.",
+      "playAltGeneric": "Auf Android kannst du in unserer App abonnieren und über Google Play mit der Zahlungsmethode deines Google-Kontos bezahlen. Preise in deiner Landeswährung.",
+      "playAltCta": "In Google Play öffnen →",
+      "playAltCancelled": "Zahlung nicht abgeschlossen? Du kannst auch über Google Play bezahlen."
     },
     "performance": {
       "title": "Bilanz",
