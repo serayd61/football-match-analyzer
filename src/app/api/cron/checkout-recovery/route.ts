@@ -17,10 +17,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { stripe } from '@/lib/stripe';
-import { sendCheckoutRecoveryEmail, SITE_URL } from '@/lib/email';
+import { sendCheckoutRecoveryEmail, sendCheckoutRecoveryFollowupEmail, SITE_URL } from '@/lib/email';
 import { unsubscribeUrl } from '@/lib/campaign';
 import { ADMIN_EMAILS } from '@/lib/admin/emails';
-import { CHECKOUT_RECOVERY_KEY, selectRecoveryRecipients, type RecoverySession } from '@/lib/site/checkout-recovery';
+import { CHECKOUT_RECOVERY_KEY, CHECKOUT_FOLLOWUP_KEY, selectFollowupRecipients, selectRecoveryRecipients, type RecoverySession } from '@/lib/site/checkout-recovery';
 import { PROMO, promoActive, promoMonthly } from '@/lib/site/plans';
 import { offerFor } from '@/lib/site/regional';
 import { loadMemberCountries } from '@/lib/site/member-country';
@@ -102,7 +102,30 @@ export async function GET(req: NextRequest) {
     return { monthly: o.monthly, yearly: o.yearly, promoCode: o.promo && promoActive() ? PROMO.code : null };
   };
 
-  if (dry) return NextResponse.json({ ok: true, dry: true, key: CHECKOUT_RECOVERY_KEY, since, sessions: sessions.length, total, recipients: recipients.map((r) => ({ ...r, offer: offerOf(r.email) })), offer: common });
+  // İkinci dokunuş (2026-12-08): ilk mailden 3–14 gün sonra, ödememiş ve ankete cevap vermemiş kişiye bir kez.
+  const [{ data: firstRows, error: fErr }, { data: followRows, error: f2Err }, { data: answeredRows, error: aErr }] = await Promise.all([
+    sb.from('email_campaign_log').select('email, sent_at').eq('campaign_key', CHECKOUT_RECOVERY_KEY).eq('status', 'sent'),
+    sb.from('email_campaign_log').select('email').eq('campaign_key', CHECKOUT_FOLLOWUP_KEY).eq('status', 'sent'),
+    sb.from('funnel_events').select('email').eq('event', 'checkout_reason'),
+  ]);
+  if (fErr || f2Err) return NextResponse.json({ ok: false, aborted: true, error: (fErr || f2Err)!.message }, { status: 500 });
+  // funnel_events okunamazsa (tablo/kısıt yoksa) cevaplayan bilinmez; ikinci dokunuş yine gider.
+  if (aErr) console.error('[checkout-recovery] funnel_events read failed', aErr.message);
+  let followups = selectFollowupRecipients(
+    ((firstRows || []) as any[]).map((r) => ({ email: String(r.email || ''), sentAt: String(r.sent_at || '') })),
+    {
+      followupSent: lower(followRows as any[]),
+      subscribed: lower(subs as any[]),
+      unsubscribed: lower(unsub as any[]),
+      answered: lower(answeredRows as any[]),
+      exclude: new Set(ADMIN_EMAILS.map((e) => e.toLowerCase())),
+    },
+  );
+  if (canary) followups = [];
+  const followupTotal = followups.length;
+  followups = followups.slice(0, Math.max(0, limit - recipients.length));
+
+  if (dry) return NextResponse.json({ ok: true, dry: true, key: CHECKOUT_RECOVERY_KEY, since, sessions: sessions.length, total, recipients: recipients.map((r) => ({ ...r, offer: offerOf(r.email) })), followupTotal, followups: followups.length, offer: common });
 
   let ok = 0, failed = 0;
   for (const r of recipients) {
@@ -117,5 +140,18 @@ export async function GET(req: NextRequest) {
     }
     await sleep(150); // Resend hız sınırı
   }
-  return NextResponse.json({ ok: failed === 0, key: CHECKOUT_RECOVERY_KEY, since, total, sent: ok, failed, canary });
+  let fOk = 0, fFailed = 0;
+  for (const email of followups) {
+    try {
+      await sendCheckoutRecoveryFollowupEmail(email, { ...common, ...offerOf(email), unsubscribeUrl: unsubscribeUrl(email) });
+      fOk++;
+      await sb.from('email_campaign_log').upsert({ campaign_key: CHECKOUT_FOLLOWUP_KEY, email, status: 'sent' }, { onConflict: 'campaign_key,email' });
+    } catch (e: any) {
+      fFailed++;
+      console.error(`[checkout-recovery] followup ${email}:`, e?.message);
+      await sb.from('email_campaign_log').upsert({ campaign_key: CHECKOUT_FOLLOWUP_KEY, email, status: 'failed', error: String(e?.message || e).slice(0, 300) }, { onConflict: 'campaign_key,email' });
+    }
+    await sleep(150);
+  }
+  return NextResponse.json({ ok: failed === 0 && fFailed === 0, key: CHECKOUT_RECOVERY_KEY, since, total, sent: ok, failed, followupTotal, followupSent: fOk, followupFailed: fFailed, canary });
 }

@@ -77,6 +77,8 @@ with sig(version, name, applied) as (values
   ('20261207010000', 'prediction_memory',
      exists (select 1 from information_schema.tables where table_schema='public' and table_name='model_findings')),
   ('20261208010000', 'funnel_events',
-     exists (select 1 from information_schema.tables where table_schema='public' and table_name='funnel_events'))
+     exists (select 1 from information_schema.tables where table_schema='public' and table_name='funnel_events')),
+  ('20261208020000', 'funnel_checkout_reason',
+     exists (select 1 from pg_constraint where conname='funnel_events_event_check' and pg_get_constraintdef(oid) like '%checkout_reason%'))
 )
 select version, name, applied from sig order by version;

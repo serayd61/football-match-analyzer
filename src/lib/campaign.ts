@@ -43,6 +43,25 @@ export function verifyUnsubscribeToken(email: string, token: string): boolean {
   }
 }
 
+/** "Neden yarım kaldı" bağlantısı için ayrı amaçlı imza (2026-12-08); unsubscribe token'ı ile aynı değil. */
+export function reasonToken(email: string): string {
+  return crypto.createHmac('sha256', secret()).update(`checkout-reason:${email.toLowerCase().trim()}`).digest('hex').slice(0, 24);
+}
+export function verifyReasonToken(email: string, token: string): boolean {
+  const expected = reasonToken(email);
+  if (!token || token.length !== expected.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
+  } catch {
+    return false;
+  }
+}
+/** Kurtarma e-postasındaki tek tıklık cevap bağlantısı. */
+export function checkoutReasonUrl(email: string, reason: string): string {
+  const e = encodeURIComponent(email.toLowerCase().trim());
+  return `${SITE_URL}/api/checkout-reason?email=${e}&token=${reasonToken(email)}&r=${encodeURIComponent(reason)}`;
+}
+
 /** Tam unsubscribe URL'i (e-posta footer'ında kullanılır). */
 export function unsubscribeUrl(email: string): string {
   const e = encodeURIComponent(email.toLowerCase().trim());

@@ -49,11 +49,11 @@ export async function GET(req: NextRequest) {
   // Huni (2026-12-08): son 7 günün tekil kişi sayıları. funnel_events okunamazsa
   // (migration yoksa) yalnız kayıt tarafı dolar; rapor yine gider.
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const { data: evs, error: evErr } = await sb.from('funnel_events').select('event, email, created_at').gte('created_at', since).limit(20000);
+  const { data: evs, error: evErr } = await sb.from('funnel_events').select('event, email, created_at, ref').gte('created_at', since).limit(20000);
   if (evErr) console.error('[ops-report] funnel_events read failed', evErr.message);
   const funnel = buildFunnel(
     (profs ?? []).filter((p: any) => p.email && p.created_at).map((p: any) => ({ email: p.email, createdAt: p.created_at, firstMatchViewAt: p.first_match_view_at, lastSeenAt: p.last_seen_at, trialEndsAt: p.trial_ends_at })),
-    (evs ?? []).map((e: any) => ({ event: e.event, email: e.email, createdAt: e.created_at })),
+    (evs ?? []).map((e: any) => ({ event: e.event, email: e.email, createdAt: e.created_at, ref: e.ref })),
   );
 
   // Maç akışı kotası %70'i geçtiyse rapor başına uyarı (2026-11-28: kota sessizce bitmişti).

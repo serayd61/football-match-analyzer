@@ -47,3 +47,16 @@ test('no checkouts → null pay rate, text renders without division errors', () 
   assert.match(t, /SON 7 GÜN HUNİSİ/);
   assert.doesNotMatch(t, /NaN|Infinity/);
 });
+
+test('checkout reasons: last answer per person, link scanners (3+ answers) ignored', () => {
+  const f = buildFunnel([], [
+    { event: 'checkout_reason', email: 'a@x', createdAt: iso(-2), ref: 'later' },
+    { event: 'checkout_reason', email: 'a@x', createdAt: iso(-1), ref: 'card' },
+    { event: 'checkout_reason', email: 'b@x', createdAt: iso(-1), ref: 'price' },
+    { event: 'checkout_reason', email: 's@x', createdAt: iso(-1), ref: 'card' },
+    { event: 'checkout_reason', email: 's@x', createdAt: iso(-1), ref: 'price' },
+    { event: 'checkout_reason', email: 's@x', createdAt: iso(-1), ref: 'method' },
+    { event: 'checkout_reason', email: 'c@x', createdAt: iso(-1), ref: 'bogus' },
+  ], { now: NOW });
+  assert.deepEqual(f.reasons, { card: 1, price: 1, method: 0, later: 0 });
+});
