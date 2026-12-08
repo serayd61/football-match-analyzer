@@ -1088,8 +1088,8 @@
     "focusNote": "Lo \"storico\" è il risultato reale delle selezioni congelate: quante hanno centrato in quella lega-mercato da quando la lista è attiva. Non caricare di significato numeri piccoli; lo storico per fasce (10+ partite) è il terreno più solido."
   },
   "paywall": {
-    "expiredTitle": "La tua prova di 7 giorni è finita",
-    "expiredLead": "Pronostici, risultati e pagine dei campionati continuano con un abbonamento. Mensile o annuale, disdici quando vuoi.",
+    "expiredTitle": "Ora sei nel piano gratuito",
+    "expiredLead": "La prova di 7 giorni è finita, ma il tuo account resta aperto: ogni giorno alcune partite sono aperte per intero, così come lo storico pubblico. Pro sblocca ogni partita, ogni pronostico forte e il radar del valore. Mensile o annuale, disdici quando vuoi.",
     "expiredCta": "Vedi i piani",
     "expiredAlt": "Vai al registro",
     "trialLeft": "{days, plural, =0 {La prova finisce oggi} =1 {Prova: ultimo giorno} other {Prova: # giorni rimasti}}",
@@ -1099,7 +1099,7 @@
     "lockedCta": "Inizia 7 giorni gratis",
     "lockedSignIn": "Sei già membro? Accedi",
     "lockedCount": "{n, plural, =1 {Oggi # partita valutata} other {Oggi # partite valutate}}",
-    "expiredKicker": "Solo membri",
+    "expiredKicker": "Piano gratuito",
     "expiredNote": "Pro ti dà probabilità calibrate, non garanzie. Serie di 5–7 pronostici persi capitano più volte a stagione.",
     "hiddenPick": "Pronostico premium nascosto",
     "unlock": "Sblocca con Pro →",
@@ -1126,7 +1126,9 @@
     "freeMatchTitle": "Questa partita oggi è aperta per te, per intero.",
     "freeMatchLead": "È una delle partite gratuite di oggi. Pro apre ogni partita in {n} campionati, con il commento AI e La mia schedina.",
     "freeCloseTitle": "Tutte le altre partite fanno parte di Pro.",
-    "freeCloseNote": "Mensile o annuale, disdici quando vuoi. Ogni risultato resta nel resoconto pubblico, giusto o sbagliato."
+    "freeCloseNote": "Mensile o annuale, disdici quando vuoi. Ogni risultato resta nel resoconto pubblico, giusto o sbagliato.",
+    "lockedToday": "{n, plural, =1 {Oggi 1 pronostico forte è bloccato per te} other {Oggi # pronostici forti sono bloccati per te}}",
+    "freeOpenBadge": "Aperto oggi"
   },
   "account": {
     "metaTitle": "Account",

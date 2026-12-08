@@ -1088,8 +1088,8 @@
     "focusNote": "\"Bilanz\" ist das echte Ergebnis der eingefrorenen Auswahlen: wie viele in diesem Liga-Markt seit Start der Liste getroffen haben. Kleine Zahlen nicht überinterpretieren; die Bereichsbilanz (10+ Spiele) ist der festere Boden."
   },
   "paywall": {
-    "expiredTitle": "Deine 7-tägige Testphase ist abgelaufen",
-    "expiredLead": "Prognosen, Ergebnisse und Ligaseiten gehen mit einem Abo weiter. Monatlich oder jährlich, jederzeit kündbar.",
+    "expiredTitle": "Du bist jetzt im Gratis-Plan",
+    "expiredLead": "Deine 7-tägige Testphase ist vorbei, dein Konto bleibt aber offen: Jeden Tag sind einige Spiele vollständig offen, die öffentliche Bilanz ebenfalls. Pro öffnet jedes Spiel, jeden starken Tipp und das Value-Radar. Monatlich oder jährlich, jederzeit kündbar.",
     "expiredCta": "Pläne ansehen",
     "expiredAlt": "Zur Bilanz",
     "trialLeft": "{days, plural, =0 {Testphase endet heute} =1 {Testphase: noch 1 Tag} other {Testphase: noch # Tage}}",
@@ -1099,7 +1099,7 @@
     "lockedCta": "7 Tage gratis starten",
     "lockedSignIn": "Schon Mitglied? Anmelden",
     "lockedCount": "{n, plural, =1 {Heute # Spiel bewertet} other {Heute # Spiele bewertet}}",
-    "expiredKicker": "Nur für Mitglieder",
+    "expiredKicker": "Gratis-Plan",
     "expiredNote": "Pro liefert kalibrierte Wahrscheinlichkeiten, keine Garantien. Verlustserien von 5–7 Tipps kommen mehrmals pro Saison vor.",
     "hiddenPick": "Premium-Tipp verborgen",
     "unlock": "Mit Pro freischalten →",
@@ -1126,7 +1126,9 @@
     "freeMatchTitle": "Dieses Spiel ist heute vollständig für dich offen.",
     "freeMatchLead": "Es gehört zu den kostenlosen Spielen des Tages. Pro öffnet jedes Spiel in {n} Ligen, mit KI-Kommentar und Mein Schein.",
     "freeCloseTitle": "Alle anderen Spiele gehören zu Pro.",
-    "freeCloseNote": "Monatlich oder jährlich, jederzeit kündbar. Jedes Ergebnis bleibt in der öffentlichen Bilanz, ob Treffer oder nicht."
+    "freeCloseNote": "Monatlich oder jährlich, jederzeit kündbar. Jedes Ergebnis bleibt in der öffentlichen Bilanz, ob Treffer oder nicht.",
+    "lockedToday": "{n, plural, =1 {Heute ist 1 starker Tipp für dich gesperrt} other {Heute sind # starke Tipps für dich gesperrt}}",
+    "freeOpenBadge": "Heute offen"
   },
   "account": {
     "metaTitle": "Konto",

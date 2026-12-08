@@ -1088,8 +1088,8 @@
     "focusNote": "\"Record\" is the real score of frozen selections: how many hit in that league-market since the list went live. Do not read much into small counts; the range record (10+ matches) is the firmer ground."
   },
   "paywall": {
-    "expiredTitle": "Your 7-day trial has ended",
-    "expiredLead": "Predictions, results and league pages continue with a subscription. Monthly or yearly, cancel anytime.",
+    "expiredTitle": "You are on the free plan now",
+    "expiredLead": "Your 7-day trial is over, but your account stays open: every day a few matches are open in full, the public track record too. Pro unlocks every match, every strong pick and the value radar. Monthly or yearly, cancel anytime.",
     "expiredCta": "See plans",
     "expiredAlt": "View the scorecard",
     "trialLeft": "{days, plural, =0 {Trial ends today} =1 {Trial: 1 day left} other {Trial: # days left}}",
@@ -1099,7 +1099,7 @@
     "lockedCta": "Start 7 days free",
     "lockedSignIn": "Already a member? Sign in",
     "lockedCount": "{n, plural, =1 {# match rated today} other {# matches rated today}}",
-    "expiredKicker": "Members only",
+    "expiredKicker": "Free plan",
     "expiredNote": "Pro gives you calibrated probabilities, not guarantees. Losing streaks of 5–7 picks happen several times a season.",
     "hiddenPick": "Premium pick hidden",
     "unlock": "Unlock with Pro →",
@@ -1126,7 +1126,9 @@
     "freeMatchTitle": "This match is open to you today, in full.",
     "freeMatchLead": "It is one of today's free matches. Pro opens every match across {n} leagues, with AI commentary and My slip.",
     "freeCloseTitle": "Every other match is part of Pro.",
-    "freeCloseNote": "Monthly or yearly, cancel anytime. Every result stays on the public scorecard, hit or miss."
+    "freeCloseNote": "Monthly or yearly, cancel anytime. Every result stays on the public scorecard, hit or miss.",
+    "lockedToday": "{n, plural, =1 {1 strong pick is locked for you today} other {# strong picks are locked for you today}}",
+    "freeOpenBadge": "Open today"
   },
   "account": {
     "metaTitle": "Account",
