@@ -11,6 +11,9 @@
 export const PLAN_PRICES = {
   monthly: { amount: 9.90, currency: 'USD', interval: 'month' as const, trialDays: 0, key: 'PRO' as const },
   yearly: { amount: 49, currency: 'USD', interval: 'year' as const, trialDays: 0, key: 'PRO_YEARLY' as const },
+  // Haftalık $2,99 (2026-12-08, serkan'ın kararı: herkese; Afrika $0,99 regional.ts).
+  // Düşük bütçeli kullanıcı için giriş kapısı. Env yoksa sayfa göstermez.
+  weekly: { amount: 2.99, currency: 'USD', interval: 'week' as const, trialDays: 0, key: 'PRO_WEEKLY' as const },
 };
 export type PlanKey = (typeof PLAN_PRICES)[keyof typeof PLAN_PRICES]['key'];
 export const money = (n: number) => `$${n.toFixed(2)}`;
@@ -23,6 +26,8 @@ export const yearlySavingPct = (monthly = PLAN_PRICES.monthly.amount, yearly = P
 
 /** Server-only: the yearly plan is offered once its Stripe price id is configured. */
 export const yearlyEnabled = () => Boolean(process.env.STRIPE_PRICE_ID_YEARLY);
+/** Server-only: the weekly plan is offered once its Stripe price id is configured. */
+export const weeklyEnabled = () => Boolean(process.env.STRIPE_PRICE_ID_WEEKLY);
 
 // Year-end promotion (Stripe coupon + promotion code, created by
 // scripts/stripe-setup-yearly.mjs). Checkout has allow_promotion_codes on for

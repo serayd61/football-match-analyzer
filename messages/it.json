@@ -1425,7 +1425,10 @@
       "founderTitle": "Offerta fondatori: {pct}% di sconto sui primi {months} mesi",
       "founderText": "Pro mensile costa {price}/mese per i primi {months} mesi, poi {full}/mese. Applicato automaticamente al checkout, nessun codice. Disdici quando vuoi.",
       "founderLeft": "Ancora {h} ore",
-      "founderSignIn": "Accedi con l'account a cui è stata inviata l'offerta: lo sconto si applica automaticamente."
+      "founderSignIn": "Accedi con l'account a cui è stata inviata l'offerta: lo sconto si applica automaticamente.",
+      "billingWeekly": "Settimanale",
+      "perWeek": "settimana",
+      "noteWeekly": "Addebito settimanale · disdici quando vuoi"
     },
     "performance": {
       "title": "Storico",

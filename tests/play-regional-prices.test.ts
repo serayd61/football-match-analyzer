@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TARGETS, mergeRegionalConfigs, pickRegionsVersion, usdMoney, fmt } from '../scripts/play-regional-prices';
-import { REGIONAL_MONTHLY, REGIONAL_YEARLY } from '@/lib/site/regional';
+import { REGIONAL_MONTHLY, REGIONAL_WEEKLY, REGIONAL_YEARLY } from '@/lib/site/regional';
 
 // Play bölgesel fiyat betiği (2026-11-16): saf yarısı. Afrika bölgeleri yeni
 // fiyatı alır, Play'in desteklemediği Afrika ülkeleri atlanır, diğer bölgeler
 // (DE, US…) olduğu gibi kalır.
 
-test('hedefler web ile aynı rakamlar: $2.99 aylık, $19 yıllık', () => {
-  assert.deepEqual(TARGETS.map((t) => [t.productId, t.basePlanId, t.usd]), [['fa_pro_monthly', 'monthly', REGIONAL_MONTHLY.amount], ['fa_pro_yearly', 'yearly', REGIONAL_YEARLY.amount]]);
+test('hedefler web ile aynı rakamlar: $2.99 aylık, $19 yıllık, $0.99 haftalık', () => {
+  assert.deepEqual(TARGETS.map((t) => [t.productId, t.basePlanId, t.usd]), [['fa_pro_monthly', 'monthly', REGIONAL_MONTHLY.amount], ['fa_pro_yearly', 'yearly', REGIONAL_YEARLY.amount], ['fa_pro_weekly', 'weekly', REGIONAL_WEEKLY.amount]]);
   assert.deepEqual(usdMoney(2.99), { currencyCode: 'USD', units: '2', nanos: 990_000_000 });
   assert.deepEqual(usdMoney(19), { currencyCode: 'USD', units: '19', nanos: 0 });
   assert.equal(fmt({ currencyCode: 'NGN', units: '4500', nanos: 0 }), '4500 NGN');

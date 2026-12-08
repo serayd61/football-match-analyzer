@@ -55,6 +55,28 @@ export const PLANS = {
     // Kupon kapalı: PRO50 $2,99'u $1,50'ye düşürürdü.
     allowPromotionCodes: false,
   },
+  // Haftalık (2026-12-08): standart $2,99, Afrika $0,99. Kupon kapalı.
+  // Env yoksa route 503 döner; sayfa göstermez (regional.ts weeklyFor).
+  PRO_WEEKLY: {
+    name: 'Pro Plan (weekly)',
+    price: 2.99,
+    currency: 'USD',
+    interval: 'week' as const,
+    features: [] as string[],
+    trialDays: 0,
+    stripePriceId: process.env.STRIPE_PRICE_ID_WEEKLY || '',
+    allowPromotionCodes: false,
+  },
+  PRO_WEEKLY_PPP: {
+    name: 'Pro Plan (weekly, regional)',
+    price: 0.99,
+    currency: 'USD',
+    interval: 'week' as const,
+    features: [] as string[],
+    trialDays: 0,
+    stripePriceId: process.env.STRIPE_PRICE_ID_WEEKLY_PPP || '',
+    allowPromotionCodes: false,
+  },
   PRO_YEARLY_PPP: {
     name: 'Pro Plan (yearly, regional)',
     price: 19,
