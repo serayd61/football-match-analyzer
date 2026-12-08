@@ -35,6 +35,8 @@ export type PlayOwnedPurchase = { purchaseToken: string; productIds: string[]; a
 /** Product ids sold in the Play app — must match Play Console and lib/site/play.ts. */
 export const PLAY_PRODUCT_MONTHLY = 'fa_pro_monthly';
 export const PLAY_PRODUCT_YEARLY = 'fa_pro_yearly';
+/** Weekly (2026-12-08). Until it exists in Play Console the query simply returns no offer for it. */
+export const PLAY_PRODUCT_WEEKLY = 'fa_pro_weekly';
 
 // ---------------------------------------------------------------------------
 // Pure helpers (unit-tested)
@@ -45,12 +47,14 @@ export const PLAY_PRODUCT_YEARLY = 'fa_pro_yearly';
  * present, otherwise the first offer listed for the product. Unknown products
  * are ignored.
  */
-export function selectPlayOffers(offers: PlayOffer[]): { monthly: PlayOffer | null; yearly: PlayOffer | null } {
-  const pick = (productId: string): PlayOffer | null => {
+export function selectPlayOffers(offers: PlayOffer[]): { monthly: PlayOffer | null; yearly: PlayOffer | null; weekly: PlayOffer | null } {
+  // Base plan = the offer whose billing period is the product's own period
+  // (a P1W phase on the monthly product is an intro offer, not the base plan).
+  const pick = (productId: string, period: string): PlayOffer | null => {
     const forProduct = offers.filter((o) => o.productId === productId && o.offerToken);
-    return forProduct.find((o) => /^P1[MY]$/.test(o.billingPeriod)) || forProduct[0] || null;
+    return forProduct.find((o) => o.billingPeriod === period) || forProduct[0] || null;
   };
-  return { monthly: pick(PLAY_PRODUCT_MONTHLY), yearly: pick(PLAY_PRODUCT_YEARLY) };
+  return { monthly: pick(PLAY_PRODUCT_MONTHLY, 'P1M'), yearly: pick(PLAY_PRODUCT_YEARLY, 'P1Y'), weekly: pick(PLAY_PRODUCT_WEEKLY, 'P1W') };
 }
 
 /**
@@ -151,7 +155,7 @@ function call<T>(invoke: (requestId: number) => void, timeoutMs: number): Promis
 
 export async function queryPlayProducts(bridge: Required<PlayBillingBridge>): Promise<PlayOffer[]> {
   const res = await call<{ ok: true; offers: PlayOffer[] }>(
-    (id) => bridge.queryProducts(JSON.stringify([PLAY_PRODUCT_MONTHLY, PLAY_PRODUCT_YEARLY]), id),
+    (id) => bridge.queryProducts(JSON.stringify([PLAY_PRODUCT_MONTHLY, PLAY_PRODUCT_YEARLY, PLAY_PRODUCT_WEEKLY]), id),
     20_000,
   );
   return Array.isArray(res.offers) ? res.offers : [];

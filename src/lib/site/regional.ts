@@ -16,12 +16,13 @@
 //   log'a yazar (VPN izleme); iptal etmez.
 // Fiyat listesi plans.ts'deki PLAN_PRICES ile aynı düzende; Stripe tarafı
 // scripts/stripe-setup-ppp.mjs (lookup pro_yearly_19_ppp, pro_monthly_299_ppp).
-import { PLAN_PRICES, yearlyEnabled } from './plans';
+import { PLAN_PRICES, weeklyEnabled, yearlyEnabled } from './plans';
 
 export const REGIONAL_YEARLY = { amount: 19, currency: 'USD', interval: 'year' as const, key: 'PRO_YEARLY_PPP' as const };
 export const REGIONAL_MONTHLY = { amount: 2.99, currency: 'USD', interval: 'month' as const, key: 'PRO_PPP' as const };
 /** Checkout metadata.plan değerleri — webhook bölge/fatura adresi karşılaştırmasını bunlarda yapar. */
-export const REGIONAL_PLAN_IDS: ReadonlySet<string> = new Set([REGIONAL_YEARLY.key, REGIONAL_MONTHLY.key]);
+export const REGIONAL_WEEKLY = { amount: 0.99, currency: 'USD', interval: 'week' as const, key: 'PRO_WEEKLY_PPP' as const };
+export const REGIONAL_PLAN_IDS: ReadonlySet<string> = new Set([REGIONAL_YEARLY.key, REGIONAL_MONTHLY.key, REGIONAL_WEEKLY.key]);
 
 /** Afrika — 54 BM üyesi (ISO 3166-1 alpha-2). Genişletme kararı lig/ülke
  *  verisiyle bir ay sonra (Pakistan, Bangladeş, Nepal, Venezuela adayları). */
@@ -49,6 +50,22 @@ export function countryFromHeaders(headers: { get(name: string): string | null }
 export const regionalYearlyEnabled = () => yearlyEnabled() && Boolean(process.env.STRIPE_PRICE_ID_YEARLY_PPP);
 /** Server-only: bölgesel aylık, Stripe price id'si varsa sunulur. */
 export const regionalMonthlyEnabled = () => Boolean(process.env.STRIPE_PRICE_ID_MONTHLY_PPP);
+/** Server-only: bölgesel haftalık ($0,99), Stripe price id'si varsa sunulur. */
+export const regionalWeeklyEnabled = () => Boolean(process.env.STRIPE_PRICE_ID_WEEKLY_PPP);
+
+/**
+ * Haftalık plan (2026-12-08): bu ülkeye hangi fiyatla, ya da hiç. Afrika'ya
+ * standart $2,99 haftalık gösterilmez (aylık $2,99 ile aynı fiyat, anlamsız):
+ * bölgesel price yoksa haftalık o ziyaretçide kapalıdır.
+ */
+export function weeklyFor(
+  country: string | null | undefined,
+  enabled = { regional: regionalWeeklyEnabled(), standard: weeklyEnabled() },
+): { amount: number; regional: boolean } | null {
+  if (isRegionalCountry(country)) return enabled.regional ? { amount: REGIONAL_WEEKLY.amount, regional: true } : null;
+  return enabled.standard ? { amount: PLAN_PRICES.weekly.amount, regional: false } : null;
+}
+
 /** @deprecated yıllık için regionalYearlyEnabled; eski çağrılar için tutuldu. */
 export const regionalEnabled = regionalYearlyEnabled;
 

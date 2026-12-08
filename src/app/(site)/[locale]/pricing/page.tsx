@@ -9,10 +9,11 @@ import { alternatesFor } from '@/lib/site/seo';
 import { Page } from '@/components/site/ui';
 import { getSiteAccess } from '@/lib/site/access';
 import { PLAN_PRICES, PROMO, money, promoActive, promoMonthly, yearlyEnabled, yearlyPerMonth, yearlySavingPct } from '@/lib/site/plans';
-import { countryFromHeaders, pricesFor } from '@/lib/site/regional';
+import { countryFromHeaders, pricesFor, weeklyFor } from '@/lib/site/regional';
 import { isTwa } from '@/lib/site/twa';
 import { logFunnelEvent } from '@/lib/site/funnel';
 import { playAltFor } from '@/lib/site/play-methods';
+import { FOUNDER_MONTHS, FOUNDER_PERCENT_OFF, verifyFounderOffer } from '@/lib/site/founder-offer';
 import PlanChooser from './PlanChooser';
 
 // Pricing (Modernist redesign 2026-09-11), localized. Top grid: H1 + intro;
@@ -28,7 +29,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   return { title: t('metaTitle'), description: t('lead'), alternates: alternatesFor(locale as Locale, '/pricing') };
 }
 
-export default async function PricingPage({ params: { locale }, searchParams }: { params: { locale: string }; searchParams?: { payment?: string } }) {
+export default async function PricingPage({ params: { locale }, searchParams }: { params: { locale: string }; searchParams?: { payment?: string; fo?: string; ft?: string } }) {
   unstable_setRequestLocale(locale);
   const t = await getTranslations('v2.pricing');
   const access = await getSiteAccess();
@@ -43,6 +44,14 @@ export default async function PricingPage({ params: { locale }, searchParams }: 
   // Bölgesel planlarda kupon alanı kapalı → PRO50 notu da gösterilmez.
   const { monthly: monthlyAmount, yearly: yearlyAmount, regional } = pricesFor(countryFromHeaders(headers()));
   const promo = promoActive() && !regional ? PROMO.code : null;
+  // Haftalık (2026-12-08): standart $2,99, Afrika $0,99; price yoksa gizli.
+  const weekly = weeklyFor(countryFromHeaders(headers()));
+  // Kurucu teklifi (lib/site/founder-offer.ts): imza bu hesaba ait ve süresi dolmamışsa
+  // aylık plana %50 × 3 ay otomatik uygulanır. Oturum yoksa bağlantı girişten sonra geri gelir.
+  const fo = searchParams?.fo, ft = searchParams?.ft;
+  const founderLink = purchasable && fo && ft ? { exp: fo, token: ft } : null;
+  const founder = founderLink && access.state !== 'pro' && verifyFounderOffer(access.email, fo, ft)
+    ? { ...founderLink, expiresAt: parseInt(fo!, 10) * 1000 } : null;
   // Afrika: kart yerine Google Play ile ödeme yolu (lib/site/play-methods.ts).
   const playAlt = purchasable && access.state !== 'pro' ? playAltFor(countryFromHeaders(headers())) : null;
   const cancelled = searchParams?.payment === 'cancelled';
@@ -62,8 +71,12 @@ export default async function PricingPage({ params: { locale }, searchParams }: 
         price={money(monthlyAmount)}
         yearlyPrice={money(yearlyAmount)}
         yearlyEnabled={yearly}
+        weeklyPrice={weekly ? money(weekly.amount) : undefined}
+        weeklyEnabled={Boolean(weekly)}
         regional={regional}
-        promo={promo}
+        promo={founder ? null : promo}
+        founder={founder}
+        founderLink={founderLink}
         playAlt={playAlt}
         cancelled={cancelled}
         labels={{
@@ -74,6 +87,7 @@ export default async function PricingPage({ params: { locale }, searchParams }: 
           noteMonthly: t('noteMonthly'),
           noteYearly: t('noteYearly', { yearly: money(yearlyAmount), perMonth: money(yearlyPerMonth(yearlyAmount)) }),
           regionalNote: t('regionalNote', { monthly: money(monthlyAmount), yearly: money(yearlyAmount), stdMonthly: money(PLAN_PRICES.monthly.amount), stdYearly: money(PLAN_PRICES.yearly.amount) }),
+          billingWeekly: t('billingWeekly'), perWeek: t('perWeek'), noteWeekly: t('noteWeekly'),
           billingMonthly: t('billingMonthly'), billingYearly: t('billingYearly'), saveBadge: t('saveBadge', { pct: yearlySavingPct(monthlyAmount, yearlyAmount) }),
           promoNote: t('promoNote', { code: PROMO.code, pct: PROMO.percentOff, months: PROMO.months, promoMonthly: money(promoMonthly()) }),
           promoShort: t('promoShort', { code: PROMO.code, pct: PROMO.percentOff }),
@@ -84,6 +98,9 @@ export default async function PricingPage({ params: { locale }, searchParams }: 
           playAltTitle: t('playAltTitle'),
           playAltText: playAlt?.methods.length ? t('playAltText', { methods: playAlt.methods.join(', ') }) : t('playAltGeneric'),
           playAltCta: t('playAltCta'), playAltCancelled: t('playAltCancelled'),
+          founderTitle: t('founderTitle', { pct: FOUNDER_PERCENT_OFF, months: FOUNDER_MONTHS }),
+          founderText: t('founderText', { price: money(Math.round(monthlyAmount * (100 - FOUNDER_PERCENT_OFF)) / 100), months: FOUNDER_MONTHS, full: money(monthlyAmount) }),
+          founderLeft: t('founderLeft', { h: '{h}' }), founderSignIn: t('founderSignIn'),
           playNote: t('playNote'), playSuccess: t('playSuccess'), playPending: t('playPending'), playError: t('playError'), playManage: t('playManage'),
         }}
       />
