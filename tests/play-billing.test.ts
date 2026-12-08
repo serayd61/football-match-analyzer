@@ -77,3 +77,11 @@ test('selectPlayOffers: base-plan offer wins over intro offer, unknown products 
   assert.equal(partial.monthly?.offerToken, 'only-token');
   assert.equal(partial.yearly, null);
 });
+
+test('selectPlayOffers: weekly product picks its P1W base plan', () => {
+  const o = (productId: string, billingPeriod: string, offerToken: string) => ({ productId, billingPeriod, offerToken, formattedPrice: '$1', priceMicros: 1, currencyCode: 'USD' }) as unknown as PlayOffer;
+  const picked = selectPlayOffers([o('fa_pro_monthly', 'P1W', 'intro'), o('fa_pro_monthly', 'P1M', 'm'), o('fa_pro_weekly', 'P1W', 'w')]);
+  assert.equal(picked.monthly?.offerToken, 'm');
+  assert.equal(picked.weekly?.offerToken, 'w');
+  assert.equal(picked.yearly, null);
+});

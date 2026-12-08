@@ -11,15 +11,17 @@ type Labels = {
   title: string; lead: string;
   freeName: string; freeSub: string; freePrice: string; freeFor: string; free: string[]; freeNot: string; freeCta: string;
   proName: string; proSub: string; mostPopular: string; perMonth: string; perYear: string; noteMonthly: string; noteYearly: string; regionalNote: string;
+  billingWeekly: string; perWeek: string; noteWeekly: string;
   billingMonthly: string; billingYearly: string; saveBadge: string; promoNote: string; promoShort: string;
   pro: string[]; proCta: string; proCtaSignedIn: string; loading: string; signInFirst: string; error: string;
   twaSignIn: string;
   appUpdateNote: string; appUpdateCta: string; playUnavailable: string; playRetry: string;
   playNote: string; playSuccess: string; playPending: string; playError: string; playManage: string;
   playAltTitle: string; playAltText: string; playAltCta: string; playAltCancelled: string;
+  founderTitle: string; founderText: string; founderLeft: string; founderSignIn: string;
 };
 
-export type Billing = 'monthly' | 'yearly';
+export type Billing = 'weekly' | 'monthly' | 'yearly';
 
 // Client half of the pricing page: the plan columns and the checkout call.
 // `purchasable=false` is the Google Play (TWA) build: the plan comparison stays,
@@ -27,17 +29,23 @@ export type Billing = 'monthly' | 'yearly';
 // rendered (Play payments policy — see src/lib/site/twa.ts).
 // 2026-11-04: monthly / yearly toggle (yearly only when the server says the
 // Stripe price exists) and the year-end promo note on the monthly view.
-export default function PlanChooser({ locale, signedIn, isPro, purchasable = true, accountId = null, price, yearlyPrice, yearlyEnabled = false, regional = false, promo, playAlt = null, cancelled = false, labels: l }: {
+export default function PlanChooser({ locale, signedIn, isPro, purchasable = true, accountId = null, price, yearlyPrice, yearlyEnabled = false, weeklyPrice, weeklyEnabled = false, regional = false, promo, founder = null, founderLink = null, playAlt = null, cancelled = false, labels: l }: {
   locale: string; signedIn: boolean; isPro: boolean; purchasable?: boolean;
   /** signed-in user id — Play Billing attribution (obfuscatedExternalAccountId) */
   accountId?: string | null;
   /** monthly Pro price, formatted */ price: string;
   /** yearly Pro price, formatted */ yearlyPrice?: string;
   yearlyEnabled?: boolean;
+  /** weekly Pro price, formatted ($2.99, Africa $0.99) */ weeklyPrice?: string;
+  weeklyEnabled?: boolean;
   /** prices are the regional ones ($2.99 / $19 Africa) — shows the regionalNote on both views (lib/site/regional.ts) */
   regional?: boolean;
   /** active promotion code for the monthly plan (null when the campaign is over) */
   promo?: string | null;
+  /** verified founder offer for this account (lib/site/founder-offer.ts) */
+  founder?: { exp: string; token: string; expiresAt: number } | null;
+  /** raw ?fo/&ft from the URL — kept through the sign-in redirect */
+  founderLink?: { exp: string; token: string } | null;
   /** Africa: Google Play as a second way to pay (lib/site/play-methods.ts); null hides the box */
   playAlt?: PlayAlt | null;
   /** back from a Stripe checkout closed without paying (?payment=cancelled) */
@@ -47,17 +55,29 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
   const router = useRouter();
   // No Stripe trial (weekly removed 2026-10-13). Yearly is the default when
   // available: the toggle shows the cheaper per-month figure first.
-  const [billing, setBilling] = useState<Billing>(yearlyEnabled ? 'yearly' : 'monthly');
+  // Kurucu teklifi yalnız aylıkta geçer → sayfa aylıkla açılır.
+  const [billing, setBilling] = useState<Billing>(yearlyEnabled && !founder ? 'yearly' : 'monthly');
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (!founder) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, [founder]);
+  const hoursLeft = founder && now != null ? Math.max(0, Math.ceil((founder.expiresAt - now) / 3_600_000)) : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const yearly = yearlyEnabled && billing === 'yearly';
+  const weekly = weeklyEnabled && billing === 'weekly';
+  const planKey = yearly ? 'PRO_YEARLY' : weekly ? 'PRO_WEEKLY' : 'PRO';
 
   useEffect(() => { track.viewPricing(); }, []);
 
   const subscribe = async () => {
     if (!signedIn) {
-      track.ctaClick('pricing_page', yearly ? 'subscribe_logged_out_yearly' : 'subscribe_logged_out');
-      router.push(`/login?callbackUrl=${encodeURIComponent(`/${locale}/pricing`)}`);
+      track.ctaClick('pricing_page', yearly ? 'subscribe_logged_out_yearly' : weekly ? 'subscribe_logged_out_weekly' : 'subscribe_logged_out');
+      const back = founderLink ? `/${locale}/pricing?fo=${encodeURIComponent(founderLink.exp)}&ft=${encodeURIComponent(founderLink.token)}` : `/${locale}/pricing`;
+      router.push(`/login?callbackUrl=${encodeURIComponent(back)}`);
       return;
     }
     track.beginCheckout();
@@ -65,7 +85,7 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
     try {
       const res = await fetch('/api/stripe/create-checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: yearly ? 'PRO_YEARLY' : 'PRO' }),
+        body: JSON.stringify({ plan: planKey, ...(founder && planKey === 'PRO' ? { founder: { exp: founder.exp, token: founder.token } } : {}) }),
       });
       const data = await res.json();
       if (data?.url) { window.location.href = data.url; return; }
@@ -93,16 +113,25 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
         </div>
       </div>
 
+      {purchasable && !isPro && (founder || (founderLink && !signedIn)) && (
+        <div className="mb-6 rounded-[12px] border-2 border-s-accent bg-s-surface px-5 py-4" data-founder-offer>
+          <p className="text-[18px] font-extrabold">{l.founderTitle}</p>
+          {founder ? <p className="mt-1 text-[15px]">{l.founderText}</p> : <p className="mt-1 text-[15px]">{l.founderSignIn}</p>}
+          {hoursLeft != null && <p className="num mt-2 text-[14px] font-semibold text-s-accent-700">{l.founderLeft.replace('{h}', String(hoursLeft))}</p>}
+        </div>
+      )}
+
       {cancelled && playBox && <p role="status" className="mb-3 text-[14px] font-semibold text-s-accent-700">{l.playAltCancelled}</p>}
       {cancelled && playBox && <div className="mb-6">{playBox}</div>}
 
-      {/* Billing toggle (only when the yearly plan exists and prices are shown) */}
-      {purchasable && yearlyEnabled && (
-        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label={`${l.billingMonthly} / ${l.billingYearly}`}>
+      {/* Billing toggle (only when the yearly or weekly plan exists and prices are shown) */}
+      {purchasable && (yearlyEnabled || weeklyEnabled) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label={[weeklyEnabled && l.billingWeekly, l.billingMonthly, yearlyEnabled && l.billingYearly].filter(Boolean).join(' / ')}>
+          {weeklyEnabled && <button type="button" onClick={() => setBilling('weekly')} aria-pressed={billing === 'weekly'} className={`btn btn-sm ${billing === 'weekly' ? 'btn-primary' : 'btn-secondary'}`}>{l.billingWeekly}</button>}
           <button type="button" onClick={() => setBilling('monthly')} aria-pressed={billing === 'monthly'} className={`btn btn-sm ${billing === 'monthly' ? 'btn-primary' : 'btn-secondary'}`}>{l.billingMonthly}</button>
-          <button type="button" onClick={() => setBilling('yearly')} aria-pressed={billing === 'yearly'} className={`btn btn-sm ${billing === 'yearly' ? 'btn-primary' : 'btn-secondary'}`}>
+          {yearlyEnabled && <button type="button" onClick={() => setBilling('yearly')} aria-pressed={billing === 'yearly'} className={`btn btn-sm ${billing === 'yearly' ? 'btn-primary' : 'btn-secondary'}`}>
             {l.billingYearly} <span className="tag tag-accent ml-1">{l.saveBadge}</span>
-          </button>
+          </button>}
           {promo && <span className="text-[13px] text-s-muted">{l.promoShort}</span>}
         </div>
       )}
@@ -133,11 +162,11 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
           {purchasable && (
             <div>
               <p className="flex items-baseline gap-2">
-                <span className="num text-[48px] font-extrabold leading-none">{yearly ? yearlyPrice : price}</span>
+                <span className="num text-[48px] font-extrabold leading-none">{yearly ? yearlyPrice : weekly ? weeklyPrice : price}</span>
                 {/* eğik çizgi burada: çeviri değeri "/mese" olunca Google onu adres sanıp taradı (SC 404, 2026-11-12) */}
-                <span className="text-[14px] text-s-muted">/{yearly ? l.perYear : l.perMonth}</span>
+                <span className="text-[14px] text-s-muted">/{yearly ? l.perYear : weekly ? l.perWeek : l.perMonth}</span>
               </p>
-              <p className="mt-2 text-[14px] text-s-accent-700">{yearly ? l.noteYearly : l.noteMonthly}</p>
+              <p className="mt-2 text-[14px] text-s-accent-700">{yearly ? l.noteYearly : weekly ? l.noteWeekly : l.noteMonthly}</p>
               {regional && <p className="mt-2 rounded-[8px] border border-s-line bg-s-surface px-3 py-2 text-[13px]">{l.regionalNote}</p>}
               {/* Promo note on both views (2026-11-04): the page opens on Yearly, so a monthly-only note was invisible. */}
               {promo && <p className="mt-2 rounded-[8px] border border-s-line bg-s-surface px-3 py-2 text-[13px]">{l.promoNote}</p>}
@@ -155,7 +184,7 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
               isPro={isPro}
               accountId={accountId}
               labels={{
-                perMonth: l.perMonth, perYear: l.perYear, loading: l.loading,
+                perMonth: l.perMonth, perYear: l.perYear, perWeek: l.perWeek, loading: l.loading,
                 twaSignIn: l.twaSignIn,
                 appUpdateNote: l.appUpdateNote, appUpdateCta: l.appUpdateCta, playUnavailable: l.playUnavailable, playRetry: l.playRetry,
                 playNote: l.playNote, playSuccess: l.playSuccess, playPending: l.playPending, playError: l.playError, playManage: l.playManage,

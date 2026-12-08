@@ -1421,7 +1421,14 @@
       "playAltText": "Android'de uygulamamızdan abone olup Google Play ile ödeyebilirsin; {methods} dahil. Fiyatlar yerel para biriminde.",
       "playAltGeneric": "Android'de uygulamamızdan abone olup Google hesabındaki ödeme yöntemiyle Google Play üzerinden ödeyebilirsin. Fiyatlar yerel para biriminde.",
       "playAltCta": "Google Play'de aç →",
-      "playAltCancelled": "Ödeme tamamlanmadı mı? Google Play ile de ödeyebilirsin."
+      "playAltCancelled": "Ödeme tamamlanmadı mı? Google Play ile de ödeyebilirsin.",
+      "founderTitle": "Kurucu teklifi: ilk {months} ay %{pct} indirim",
+      "founderText": "Aylık Pro ilk {months} ay {price}/ay, sonra {full}/ay. İndirim ödeme sayfasında otomatik uygulanır, kod gerekmez. İstediğin zaman iptal edebilirsin.",
+      "founderLeft": "{h} saat kaldı",
+      "founderSignIn": "Teklifin gönderildiği hesapla giriş yap, indirim otomatik uygulanır.",
+      "billingWeekly": "Haftalık",
+      "perWeek": "hafta",
+      "noteWeekly": "Haftalık faturalanır · istediğin zaman iptal"
     },
     "performance": {
       "title": "Karne",

@@ -32,7 +32,7 @@
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { REGIONAL_COUNTRIES, REGIONAL_MONTHLY, REGIONAL_YEARLY } from '../src/lib/site/regional';
+import { REGIONAL_COUNTRIES, REGIONAL_MONTHLY, REGIONAL_WEEKLY, REGIONAL_YEARLY } from '../src/lib/site/regional';
 
 const PACKAGE = process.env.PLAY_PACKAGE_NAME || 'pro.footballanalytics';
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3';
@@ -54,6 +54,8 @@ export function pickRegionsVersion(override: string | undefined, fromConvert: st
 export const TARGETS = [
   { productId: 'fa_pro_monthly', basePlanId: 'monthly', usd: REGIONAL_MONTHLY.amount },
   { productId: 'fa_pro_yearly', basePlanId: 'yearly', usd: REGIONAL_YEARLY.amount },
+  // 2026-12-08: haftalık. Ürün Play Console'da yoksa betik atlar (docs/play-billing.md).
+  { productId: 'fa_pro_weekly', basePlanId: 'weekly', usd: REGIONAL_WEEKLY.amount },
 ] as const;
 
 type Money = { currencyCode: string; units?: string; nanos?: number };

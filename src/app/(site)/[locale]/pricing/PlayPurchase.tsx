@@ -19,7 +19,7 @@ import {
 } from '@/lib/site/play-billing';
 
 export type PlayLabels = {
-  perMonth: string; perYear: string; loading: string;
+  perMonth: string; perYear: string; perWeek: string; loading: string;
   twaSignIn: string;
   appUpdateNote: string; appUpdateCta: string; playUnavailable: string; playRetry: string;
   playNote: string; playSuccess: string; playPending: string; playError: string; playManage: string;
@@ -42,7 +42,7 @@ export default function PlayPurchase({ locale, signedIn, isPro, accountId, label
 }) {
   const router = useRouter();
   const [bridge, setBridge] = useState<Required<PlayBillingBridge> | null>(null);
-  const [offers, setOffers] = useState<{ monthly: PlayOffer | null; yearly: PlayOffer | null } | null>(null);
+  const [offers, setOffers] = useState<{ monthly: PlayOffer | null; yearly: PlayOffer | null; weekly: PlayOffer | null } | null>(null);
   const [phase, setPhase] = useState<'idle' | 'buying' | 'done' | 'pending' | 'error'>('idle');
   // 'checking' until mounted; then see the header comment.
   const [store, setStore] = useState<'checking' | 'legacy' | 'connecting' | 'ready' | 'unavailable'>('checking');
@@ -59,7 +59,7 @@ export default function PlayPurchase({ locale, signedIn, isPro, accountId, label
       try {
         const found = selectPlayOffers(await queryPlayProducts(b));
         if (!alive) return;
-        if (!found.monthly && !found.yearly) { setStore('unavailable'); return; }
+        if (!found.monthly && !found.yearly && !found.weekly) { setStore('unavailable'); return; }
         setOffers(found);
         setBridge(b);
         setStore('ready');
@@ -151,6 +151,11 @@ export default function PlayPurchase({ locale, signedIn, isPro, accountId, label
       {offers?.monthly && (
         <button type="button" onClick={() => buy(offers.monthly!)} disabled={phase === 'buying'} className={`btn btn-block ${offers.yearly ? 'btn-secondary' : 'btn-primary btn-lg'}`}>
           {phase === 'buying' ? l.loading : `${offers.monthly.formattedPrice} /${l.perMonth}`}
+        </button>
+      )}
+      {offers?.weekly && (
+        <button type="button" onClick={() => buy(offers.weekly!)} disabled={phase === 'buying'} className={`btn btn-block ${offers.yearly || offers.monthly ? 'btn-secondary' : 'btn-primary btn-lg'}`}>
+          {phase === 'buying' ? l.loading : `${offers.weekly.formattedPrice} /${l.perWeek}`}
         </button>
       )}
       {phase === 'pending' && <p role="status" className="text-[13px] text-s-muted">{l.playPending}</p>}

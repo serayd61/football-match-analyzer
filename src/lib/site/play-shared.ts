@@ -9,9 +9,10 @@
 // ---------------------------------------------------------------------------
 
 /** Play productId → app plan. Mirrors src/lib/site/plans.ts prices. */
-export const PLAY_PRODUCTS: Record<string, { plan: 'PRO' | 'PRO_YEARLY' }> = {
+export const PLAY_PRODUCTS: Record<string, { plan: 'PRO' | 'PRO_YEARLY' | 'PRO_WEEKLY' }> = {
   fa_pro_monthly: { plan: 'PRO' },
   fa_pro_yearly: { plan: 'PRO_YEARLY' },
+  fa_pro_weekly: { plan: 'PRO_WEEKLY' },
 };
 
 export function isKnownPlayProduct(productId: string | null | undefined): boolean {
