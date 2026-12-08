@@ -9,6 +9,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { sendOpsReportEmail } from '@/lib/email';
 import { ADMIN_EMAILS } from '@/lib/admin/emails';
 import { readFeedQuota, feedQuotaNotice } from '@/lib/data-sources/feed-quota';
+import { buildFunnel, funnelHtml, funnelText } from '@/lib/site/funnel-report';
 import { buildOpsReport, opsReportHtml, opsReportSubject, opsReportText } from '@/lib/site/ops-report';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
   const sb = db();
   const [{ data: users, error: uErr }, { data: profs, error: pErr }, { data: subs, error: sErr }] = await Promise.all([
     sb.from('users').select('id, email, name, created_at, password_hash'),
-    sb.from('profiles').select('email, trial_ends_at, subscription_status, subscription_end, last_seen_at, first_match_view_at'),
+    sb.from('profiles').select('email, created_at, trial_ends_at, subscription_status, subscription_end, last_seen_at, first_match_view_at'),
     sb.from('subscriptions').select('user_id, status, current_period_end, stripe_subscription_id').in('status', ['active', 'trialing']),
   ]);
   const err = uErr || pErr || sErr;
@@ -45,17 +46,27 @@ export async function GET(req: NextRequest) {
     subs: (subs ?? []).map((s: any) => ({ userId: s.user_id, status: s.status, currentPeriodEnd: s.current_period_end, stripeSubscriptionId: s.stripe_subscription_id })),
   }, { windowMs });
 
+  // Huni (2026-12-08): son 7 günün tekil kişi sayıları. funnel_events okunamazsa
+  // (migration yoksa) yalnız kayıt tarafı dolar; rapor yine gider.
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data: evs, error: evErr } = await sb.from('funnel_events').select('event, email, created_at').gte('created_at', since).limit(20000);
+  if (evErr) console.error('[ops-report] funnel_events read failed', evErr.message);
+  const funnel = buildFunnel(
+    (profs ?? []).filter((p: any) => p.email && p.created_at).map((p: any) => ({ email: p.email, createdAt: p.created_at, firstMatchViewAt: p.first_match_view_at, lastSeenAt: p.last_seen_at, trialEndsAt: p.trial_ends_at })),
+    (evs ?? []).map((e: any) => ({ event: e.event, email: e.email, createdAt: e.created_at })),
+  );
+
   // Maç akışı kotası %70'i geçtiyse rapor başına uyarı (2026-11-28: kota sessizce bitmişti).
   const quota = feedQuotaNotice(await readFeedQuota(), Date.now());
   const subject = (quota ? (quota.level === 'warn' ? '[Kota] ' : '[KOTA ALARMI] ') : '') + opsReportSubject(report);
-  const text = (quota ? `${quota.text}\n\n` : '') + opsReportText(report);
-  const html = (quota ? `<p style="margin:0 0 16px;padding:12px;border:2px solid #b91c1c;font:600 14px sans-serif;color:#b91c1c">${quota.text}</p>` : '') + opsReportHtml(report);
-  if (dry) return NextResponse.json({ ok: true, dry: true, to, subject, quota, report, text });
+  const text = (quota ? `${quota.text}\n\n` : '') + opsReportText(report) + '\n\n' + funnelText(funnel).join('\n');
+  const html = (quota ? `<p style="margin:0 0 16px;padding:12px;border:2px solid #b91c1c;font:600 14px sans-serif;color:#b91c1c">${quota.text}</p>` : '') + opsReportHtml(report).replace(/<\/div>\s*$/, `${funnelHtml(funnel)}</div>`);
+  if (dry) return NextResponse.json({ ok: true, dry: true, to, subject, quota, report, funnel, text });
   try {
     await sendOpsReportEmail(to, { subject, html, text });
   } catch (e: any) {
     console.error('[ops-report] send failed', e?.message);
     return NextResponse.json({ ok: false, error: e?.message || 'send failed', subject }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, to, subject, counts: { newSignups: report.newSignups.length, trialEnded: report.trialEnded.length, trialEndingSoon: report.trialEndingSoon.length }, totals: report.totals });
+  return NextResponse.json({ ok: true, to, subject, counts: { newSignups: report.newSignups.length, trialEnded: report.trialEnded.length, trialEndingSoon: report.trialEndingSoon.length }, totals: report.totals, funnel });
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { createCheckoutSession, PLANS, type PlanId } from '@/lib/stripe';
+import { logFunnelEvent } from '@/lib/site/funnel';
 import { countryFromHeaders, isRegionalCountry, regionalMonthlyEnabled, regionalYearlyEnabled } from '@/lib/site/regional';
 
 export async function POST(request: NextRequest) {
@@ -50,9 +51,13 @@ export async function POST(request: NextRequest) {
       metadata: { plan: planId, ...(ipCountry ? { ipCountry } : {}) },
     });
 
+    // Huni (2026-12-08): başlatılan her checkout kaydedilir; ödeme/süre dolumu webhook'tan.
+    await logFunnelEvent({ event: 'checkout_started', email: userEmail, plan: planId, country: ipCountry, channel: 'web', ref: checkoutSession.id });
+
     return NextResponse.json({ success: true, url: checkoutSession.url, plan: planId });
   } catch (error: any) {
     console.error('Stripe checkout error:', error);
+    await logFunnelEvent({ event: 'checkout_error', country: countryFromHeaders(request.headers), channel: 'web' });
     return NextResponse.json({ error: 'Could not start checkout', code: 'checkout', details: error.message }, { status: 500 });
   }
 }

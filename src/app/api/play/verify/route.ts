@@ -12,6 +12,7 @@ import { authOptions } from '@/lib/auth';
 import { dbFresh } from '@/lib/site/db';
 import { getPlaySubscription, playConfigured } from '@/lib/site/play';
 import { applyPlayState } from '@/lib/site/play-sync';
+import { logFunnelEvent } from '@/lib/site/funnel';
 
 export async function POST(request: NextRequest) {
   try {
@@ -51,6 +52,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.reason, code: result.reason }, { status });
     }
 
+    // Huni (2026-12-08): rapor kişi başı tekil sayar; tekrar doğrulama sayıyı şişirmez.
+    if (result.entitled) await logFunnelEvent({ event: 'play_purchase', email: session?.user?.email || null, plan: sub.lineItems?.[0]?.productId || null, channel: 'app' });
     console.log('[play/verify]', { userId, status: result.status, entitled: result.entitled, acknowledged: result.acknowledged });
     return NextResponse.json({ success: true, entitled: result.entitled, status: result.status });
   } catch (error: any) {

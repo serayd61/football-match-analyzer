@@ -11,6 +11,7 @@ import { getSiteAccess } from '@/lib/site/access';
 import { PLAN_PRICES, PROMO, money, promoActive, promoMonthly, yearlyEnabled, yearlyPerMonth, yearlySavingPct } from '@/lib/site/plans';
 import { countryFromHeaders, pricesFor } from '@/lib/site/regional';
 import { isTwa } from '@/lib/site/twa';
+import { logFunnelEvent } from '@/lib/site/funnel';
 import PlanChooser from './PlanChooser';
 
 // Pricing (Modernist redesign 2026-09-11), localized. Top grid: H1 + intro;
@@ -41,6 +42,10 @@ export default async function PricingPage({ params: { locale } }: { params: { lo
   // Bölgesel planlarda kupon alanı kapalı → PRO50 notu da gösterilmez.
   const { monthly: monthlyAmount, yearly: yearlyAmount, regional } = pricesFor(countryFromHeaders(headers()));
   const promo = promoActive() && !regional ? PROMO.code : null;
+  // Huni (2026-12-08): oturumlu ziyaret (anonim sayılmaz; rapor kişi başı tekil).
+  if (access.email && access.state !== 'pro') {
+    await logFunnelEvent({ event: 'pricing_view', email: access.email, country: countryFromHeaders(headers()), channel: purchasable ? 'web' : 'app' });
+  }
 
   return (
     <Page>
