@@ -75,6 +75,8 @@ with sig(version, name, applied) as (values
   ('20261123010000', 'odds_book_prices',
      exists (select 1 from information_schema.tables where table_schema='public' and table_name='odds_book_prices')),
   ('20261207010000', 'prediction_memory',
-     exists (select 1 from information_schema.tables where table_schema='public' and table_name='model_findings'))
+     exists (select 1 from information_schema.tables where table_schema='public' and table_name='model_findings')),
+  ('20261208010000', 'funnel_events',
+     exists (select 1 from information_schema.tables where table_schema='public' and table_name='funnel_events'))
 )
 select version, name, applied from sig order by version;
