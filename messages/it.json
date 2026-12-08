@@ -1421,7 +1421,11 @@
       "playAltText": "Su Android puoi abbonarti nella nostra app e pagare tramite Google Play, anche con {methods}. Prezzi nella tua valuta locale.",
       "playAltGeneric": "Su Android puoi abbonarti nella nostra app e pagare tramite Google Play con il metodo salvato nel tuo account Google. Prezzi nella tua valuta locale.",
       "playAltCta": "Apri in Google Play →",
-      "playAltCancelled": "Pagamento non riuscito? Puoi pagare anche tramite Google Play."
+      "playAltCancelled": "Pagamento non riuscito? Puoi pagare anche tramite Google Play.",
+      "founderTitle": "Offerta fondatori: {pct}% di sconto sui primi {months} mesi",
+      "founderText": "Pro mensile costa {price}/mese per i primi {months} mesi, poi {full}/mese. Applicato automaticamente al checkout, nessun codice. Disdici quando vuoi.",
+      "founderLeft": "Ancora {h} ore",
+      "founderSignIn": "Accedi con l'account a cui è stata inviata l'offerta: lo sconto si applica automaticamente."
     },
     "performance": {
       "title": "Storico",

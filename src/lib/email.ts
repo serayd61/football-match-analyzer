@@ -875,3 +875,49 @@ export async function sendWinbackEmail(to: string, input: WinbackEmailInput): Pr
   });
   if (error) throw new Error(error.message);
 }
+
+
+// Kurucu teklifi (2026-12-08, lib/site/founder-offer.ts): son 30 günde çok maç açan
+// ücretsiz üyeye tek seferlik, 48 saatlik, otomatik uygulanan %50 × 3 ay.
+// Dürüstlük kuralı: kâr vaadi yok; yalnız açık sicile bağlantı.
+export interface FounderOfferOpts {
+  offerUrl: string;
+  views30: number;
+  monthly: number;
+  percentOff: number;
+  months: number;
+  hours: number;
+  /** Afrika: kart çalışmazsa Google Play yolu (indirimsiz, yerel fiyat) */
+  playUrl?: string | null;
+  trackUrl: string;
+  unsubscribeUrl: string;
+}
+export function founderOfferContent(o: FounderOfferOpts) {
+  const price = Math.round(o.monthly * (100 - o.percentOff)) / 100;
+  const subject = `Founder price for you: ${o.percentOff}% off Pro for ${o.months} months (${o.hours} hours)`;
+  const body = `
+    <p>You opened <strong>${o.views30} match analyses</strong> in the last 30 days. You are one of our most regular members, so we want to make Pro an easy decision for you.</p>
+    <p style="text-align:center;font-size:15px;margin:18px 0 6px"><span style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:10px 16px;display:inline-block">Founder price: <strong>$${price.toFixed(2)}/month</strong> for your first ${o.months} months<br><span style="font-size:13px;color:#475569">then $${o.monthly.toFixed(2)}/month, cancel anytime · applied automatically, no code</span></span></p>
+    <p>Pro unlocks every daily pick with its confidence and risk label, the full model breakdown for each match and the value radar. It does not guarantee profit; every pick is settled in public on our <a href="${o.trackUrl}" style="color:#059669">track record page</a>.</p>
+    ${trialBtn(o.offerUrl, 'Claim the founder price →')}
+    <p style="font-size:13px;color:#64748b;text-align:center">This link works for your account for ${o.hours} hours.</p>
+    ${o.playUrl ? `<p style="font-size:13px;color:#475569;text-align:center">Card not working? On Android you can also subscribe in our app and pay through <a href="${o.playUrl}" style="color:#059669">Google Play</a> (local cards and mobile money where available) at the regular local price.</p>` : ''}`;
+  const html = trialShell(`A founder price, for ${o.hours} hours`, 'Founder offer', body, o.unsubscribeUrl);
+  const text = `You opened ${o.views30} match analyses in the last 30 days. You are one of our most regular members, so we want to make Pro an easy decision for you.
+
+Founder price: $${price.toFixed(2)}/month for your first ${o.months} months, then $${o.monthly.toFixed(2)}/month. Applied automatically, no code. Cancel anytime.
+
+Pro unlocks every daily pick with its confidence and risk label, the full model breakdown and the value radar. It does not guarantee profit; every pick is settled in public: ${o.trackUrl}
+
+Claim the founder price (valid ${o.hours} hours for your account): ${o.offerUrl}
+${o.playUrl ? `\nCard not working? On Android you can subscribe in our app and pay through Google Play at the regular local price: ${o.playUrl}\n` : ''}
+Unsubscribe: ${o.unsubscribeUrl}`;
+  return { subject, html, text };
+}
+export async function sendFounderOfferEmail(to: string, o: FounderOfferOpts): Promise<void> {
+  if (!RESEND_API_KEY) throw new Error('RESEND_API_KEY is not configured');
+  const resend = new Resend(RESEND_API_KEY);
+  const { subject, html, text } = founderOfferContent(o);
+  const { error } = await resend.emails.send({ from: EMAIL_FROM, to, subject, html, text, headers: { 'List-Unsubscribe': `<${o.unsubscribeUrl}>` } });
+  if (error) throw new Error(error.message);
+}

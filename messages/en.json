@@ -1421,7 +1421,11 @@
       "playAltText": "On Android you can subscribe in our app and pay through Google Play, including {methods}. Prices are in your local currency.",
       "playAltGeneric": "On Android you can subscribe in our app and pay through Google Play with the payment method saved in your Google account. Prices are in your local currency.",
       "playAltCta": "Open in Google Play →",
-      "playAltCancelled": "Payment didn't go through? You can also pay through Google Play."
+      "playAltCancelled": "Payment didn't go through? You can also pay through Google Play.",
+      "founderTitle": "Founder offer: {pct}% off your first {months} months",
+      "founderText": "Monthly Pro is {price}/month for the first {months} months, then {full}/month. Applied automatically at checkout, no code needed. Cancel anytime.",
+      "founderLeft": "{h} hours left",
+      "founderSignIn": "Sign in with the account this offer was sent to and it is applied automatically."
     },
     "performance": {
       "title": "Track record",

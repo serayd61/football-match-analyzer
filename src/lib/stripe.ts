@@ -78,6 +78,7 @@ export async function createCheckoutSession({
   trialDays,
   allowPromotionCodes = true,
   metadata = {},
+  couponId,
 }: {
   userId: string;
   userEmail: string;
@@ -90,6 +91,9 @@ export async function createCheckoutSession({
   // Stripe tarafı trial günü; varsayılan 0 (hiçbir planda trial yok).
   trialDays?: number;
   allowPromotionCodes?: boolean;
+  /** Otomatik uygulanan kupon (kurucu teklifi, lib/site/founder-offer.ts). Stripe kuralı:
+   *  discounts ile allow_promotion_codes aynı oturumda olamaz → kupon varken kod alanı kapanır. */
+  couponId?: string;
 }) {
   // Müşteri önceden YARATILMAZ (2026-10-13): Checkout'u açıp kart girmeden
   // çıkan herkes Stripe'ta boş "müşteri" olarak birikiyordu ve abonelik
@@ -117,7 +121,7 @@ export async function createCheckoutSession({
   cancel_url: cancelUrl,
   metadata: { userId, ...metadata },
   billing_address_collection: 'required',
-  allow_promotion_codes: allowPromotionCodes,
+  ...(couponId ? { discounts: [{ coupon: couponId }] } : { allow_promotion_codes: allowPromotionCodes }),
   // 3DS: 'any' (her kartta zorla) gerçek müşterileri de düşürüyordu —
   // 2026 Tem: tek gerçek abonelik past_due'da öldü, 8 denemeden 6'sı
   // başarısız. Çalıntı-kart savunması Radar kurallarında kalıyor; 3DS'i
@@ -144,6 +148,22 @@ export async function createCheckoutSession({
 
   const session = await stripe.checkout.sessions.create(sessionConfig);
   return session;
+}
+
+/** Kurucu kuponu yoksa oluşturur (idempotent: sabit id). %50, 3 ay, yalnız aylık planlarda kullanılır. */
+export async function ensureFounderCoupon(id: string, percentOff: number, months: number): Promise<string> {
+  try {
+    await stripe.coupons.retrieve(id);
+  } catch (e: any) {
+    if (e?.statusCode !== 404 && e?.code !== 'resource_missing') throw e;
+    try {
+      await stripe.coupons.create({ id, percent_off: percentOff, duration: 'repeating', duration_in_months: months, name: `Founder ${percentOff}% × ${months} months` });
+    } catch (e2: any) {
+      // Eşzamanlı iki checkout aynı anda oluşturmaya çalıştıysa ikincisi "zaten var" alır.
+      if (e2?.code !== 'resource_already_exists') throw e2;
+    }
+  }
+  return id;
 }
 
 export async function cancelSubscription(subscriptionId: string) {

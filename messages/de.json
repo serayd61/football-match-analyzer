@@ -1421,7 +1421,11 @@
       "playAltText": "Auf Android kannst du in unserer App abonnieren und über Google Play bezahlen, auch mit {methods}. Preise in deiner Landeswährung.",
       "playAltGeneric": "Auf Android kannst du in unserer App abonnieren und über Google Play mit der Zahlungsmethode deines Google-Kontos bezahlen. Preise in deiner Landeswährung.",
       "playAltCta": "In Google Play öffnen →",
-      "playAltCancelled": "Zahlung nicht abgeschlossen? Du kannst auch über Google Play bezahlen."
+      "playAltCancelled": "Zahlung nicht abgeschlossen? Du kannst auch über Google Play bezahlen.",
+      "founderTitle": "Gründerangebot: {pct}% Rabatt auf die ersten {months} Monate",
+      "founderText": "Pro monatlich kostet in den ersten {months} Monaten {price}/Monat, danach {full}/Monat. Wird beim Checkout automatisch abgezogen, kein Code nötig. Jederzeit kündbar.",
+      "founderLeft": "Noch {h} Stunden",
+      "founderSignIn": "Melde dich mit dem Konto an, an das dieses Angebot ging – der Rabatt wird automatisch angewendet."
     },
     "performance": {
       "title": "Bilanz",

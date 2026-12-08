@@ -17,6 +17,7 @@ type Labels = {
   appUpdateNote: string; appUpdateCta: string; playUnavailable: string; playRetry: string;
   playNote: string; playSuccess: string; playPending: string; playError: string; playManage: string;
   playAltTitle: string; playAltText: string; playAltCta: string; playAltCancelled: string;
+  founderTitle: string; founderText: string; founderLeft: string; founderSignIn: string;
 };
 
 export type Billing = 'monthly' | 'yearly';
@@ -27,7 +28,7 @@ export type Billing = 'monthly' | 'yearly';
 // rendered (Play payments policy — see src/lib/site/twa.ts).
 // 2026-11-04: monthly / yearly toggle (yearly only when the server says the
 // Stripe price exists) and the year-end promo note on the monthly view.
-export default function PlanChooser({ locale, signedIn, isPro, purchasable = true, accountId = null, price, yearlyPrice, yearlyEnabled = false, regional = false, promo, playAlt = null, cancelled = false, labels: l }: {
+export default function PlanChooser({ locale, signedIn, isPro, purchasable = true, accountId = null, price, yearlyPrice, yearlyEnabled = false, regional = false, promo, founder = null, founderLink = null, playAlt = null, cancelled = false, labels: l }: {
   locale: string; signedIn: boolean; isPro: boolean; purchasable?: boolean;
   /** signed-in user id — Play Billing attribution (obfuscatedExternalAccountId) */
   accountId?: string | null;
@@ -38,6 +39,10 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
   regional?: boolean;
   /** active promotion code for the monthly plan (null when the campaign is over) */
   promo?: string | null;
+  /** verified founder offer for this account (lib/site/founder-offer.ts) */
+  founder?: { exp: string; token: string; expiresAt: number } | null;
+  /** raw ?fo/&ft from the URL — kept through the sign-in redirect */
+  founderLink?: { exp: string; token: string } | null;
   /** Africa: Google Play as a second way to pay (lib/site/play-methods.ts); null hides the box */
   playAlt?: PlayAlt | null;
   /** back from a Stripe checkout closed without paying (?payment=cancelled) */
@@ -47,7 +52,16 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
   const router = useRouter();
   // No Stripe trial (weekly removed 2026-10-13). Yearly is the default when
   // available: the toggle shows the cheaper per-month figure first.
-  const [billing, setBilling] = useState<Billing>(yearlyEnabled ? 'yearly' : 'monthly');
+  // Kurucu teklifi yalnız aylıkta geçer → sayfa aylıkla açılır.
+  const [billing, setBilling] = useState<Billing>(yearlyEnabled && !founder ? 'yearly' : 'monthly');
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (!founder) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, [founder]);
+  const hoursLeft = founder && now != null ? Math.max(0, Math.ceil((founder.expiresAt - now) / 3_600_000)) : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const yearly = yearlyEnabled && billing === 'yearly';
@@ -57,7 +71,8 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
   const subscribe = async () => {
     if (!signedIn) {
       track.ctaClick('pricing_page', yearly ? 'subscribe_logged_out_yearly' : 'subscribe_logged_out');
-      router.push(`/login?callbackUrl=${encodeURIComponent(`/${locale}/pricing`)}`);
+      const back = founderLink ? `/${locale}/pricing?fo=${encodeURIComponent(founderLink.exp)}&ft=${encodeURIComponent(founderLink.token)}` : `/${locale}/pricing`;
+      router.push(`/login?callbackUrl=${encodeURIComponent(back)}`);
       return;
     }
     track.beginCheckout();
@@ -65,7 +80,7 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
     try {
       const res = await fetch('/api/stripe/create-checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: yearly ? 'PRO_YEARLY' : 'PRO' }),
+        body: JSON.stringify({ plan: yearly ? 'PRO_YEARLY' : 'PRO', ...(founder && !yearly ? { founder: { exp: founder.exp, token: founder.token } } : {}) }),
       });
       const data = await res.json();
       if (data?.url) { window.location.href = data.url; return; }
@@ -92,6 +107,14 @@ export default function PlanChooser({ locale, signedIn, isPro, purchasable = tru
           <p className="max-w-[440px] text-[16px] text-s-muted">{l.lead}</p>
         </div>
       </div>
+
+      {purchasable && !isPro && (founder || (founderLink && !signedIn)) && (
+        <div className="mb-6 rounded-[12px] border-2 border-s-accent bg-s-surface px-5 py-4" data-founder-offer>
+          <p className="text-[18px] font-extrabold">{l.founderTitle}</p>
+          {founder ? <p className="mt-1 text-[15px]">{l.founderText}</p> : <p className="mt-1 text-[15px]">{l.founderSignIn}</p>}
+          {hoursLeft != null && <p className="num mt-2 text-[14px] font-semibold text-s-accent-700">{l.founderLeft.replace('{h}', String(hoursLeft))}</p>}
+        </div>
+      )}
 
       {cancelled && playBox && <p role="status" className="mb-3 text-[14px] font-semibold text-s-accent-700">{l.playAltCancelled}</p>}
       {cancelled && playBox && <div className="mb-6">{playBox}</div>}
