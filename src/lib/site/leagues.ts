@@ -15,12 +15,15 @@ export interface SiteLeague {
 }
 
 export const SITE_LEAGUES: SiteLeague[] = [
+  // 2026-12-15: fotmob4 geçişi (2 Ara) 1000xxxxxx mevsimlik kimlikler getirdi. Katalog bazılarını
+  // yanlış ccode ile (Süper Lig 1000001862 → "INT") ya da hiç (Ekstraklasa 1000002095) tutuyor →
+  // ad+ülke eşleşmesi düşüyor, maçlar sitede görünmüyordu. Kimlikle eşleşme katalogdan bağımsız.
   { slug: 'premier-league', name: 'Premier League', ccode: 'ENG', fdCode: 'PL', ids: [47], country: 'England' },
-  { slug: 'championship', name: 'Championship', ccode: 'ENG', fdCode: 'ELC', ids: [48], country: 'England' },
+  { slug: 'championship', name: 'Championship', ccode: 'ENG', fdCode: 'ELC', ids: [48, 1000001801], country: 'England' },
   { slug: 'la-liga', name: 'LaLiga', ccode: 'ESP', fdCode: 'PD', ids: [87], country: 'Spain' },
   { slug: 'serie-a', name: 'Serie A', ccode: 'ITA', fdCode: 'SA', ids: [55], country: 'Italy' },
-  { slug: 'bundesliga', name: 'Bundesliga', ccode: 'GER', fdCode: 'BL1', ids: [54], country: 'Germany' },
-  { slug: 'ligue-1', name: 'Ligue 1', ccode: 'FRA', fdCode: 'FL1', ids: [53], country: 'France' },
+  { slug: 'bundesliga', name: 'Bundesliga', ccode: 'GER', fdCode: 'BL1', ids: [54, 1000005083], country: 'Germany' },
+  { slug: 'ligue-1', name: 'Ligue 1', ccode: 'FRA', fdCode: 'FL1', ids: [53, 1000006325], country: 'France' },
   { slug: 'eredivisie', name: 'Eredivisie', ccode: 'NED', fdCode: 'DED', ids: [57], country: 'Netherlands' },
   { slug: 'liga-portugal', name: 'Liga Portugal', ccode: 'POR', fdCode: 'PPL', ids: [61], country: 'Portugal' },
   // 2026-09-27: FotMob 2026-27 lig aşamasını YENİ kimlikle veriyor (943230, ccode "INT-2");
@@ -32,15 +35,15 @@ export const SITE_LEAGUES: SiteLeague[] = [
   // ücretsiz katmanda yok (FD_FREE_CODES dışı) → yer paylaşımı yapılmaz. ids[0] puan durumu akışı için.
   { slug: 'europa-league', name: 'Europa League', ccode: 'INT', fdCode: 'EL', ids: [73, 943229], country: 'Europe' },
   { slug: 'conference-league', name: 'Conference League', ccode: 'INT', fdCode: 'UECL', ids: [10216, 943231], country: 'Europe' },
-  { slug: 'brasileirao', name: 'Brasileirão', ccode: 'BRA', fdCode: 'BSA', ids: [268], country: 'Brazil' },
+  { slug: 'brasileirao', name: 'Brasileirão', ccode: 'BRA', fdCode: 'BSA', ids: [268, 1000001407], country: 'Brazil' },
   // 2026-09-13: kullanıcı isteğiyle eklendi. Motor (Hetzner) ligi kendi
   // verisinden fit ediyor (dc-1.0, 39 sonuçlanmış maç). Günün seçimi beyaz
   // listesine GİRMEZ (1X2 13/39; gol pazarları henüz küçük örneklem).
-  { slug: 'super-lig', name: 'Süper Lig', ccode: 'TUR', fdCode: 'TSL', ids: [71], country: 'Türkiye' },
+  { slug: 'super-lig', name: 'Süper Lig', ccode: 'TUR', fdCode: 'TSL', ids: [71, 1000001862], country: 'Türkiye' },
   // 2026-10-18: kullanıcı kararıyla beyaz listeye alınan ligler slug kazandı; sicil beyaz listesi
   // tek başına 'covered' yapmıyor (ana sayfa/dashboard/tahminler r.covered filtreler). ids[0]
   // kanonik FotMob kimliği (puan durumu akışı onu ister), ikincisi 2026-27 mevsimlik kimlik.
-  { slug: 'ekstraklasa', name: 'Ekstraklasa', ccode: 'POL', fdCode: 'PEK', ids: [196, 937879], country: 'Poland' },
+  { slug: 'ekstraklasa', name: 'Ekstraklasa', ccode: 'POL', fdCode: 'PEK', ids: [196, 937879, 1000002095], country: 'Poland' },
   { slug: 'eliteserien', name: 'Eliteserien', ccode: 'NOR', fdCode: 'NEL', ids: [59], country: 'Norway' },
   { slug: 'superligaen', name: 'Superligaen', ccode: 'DEN', fdCode: 'DSL', ids: [85, 935487], country: 'Denmark' },
   { slug: '1-divisjon', name: '1. Divisjon', ccode: 'NOR', fdCode: 'NOB', ids: [203], country: 'Norway' },

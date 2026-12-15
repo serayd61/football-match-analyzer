@@ -40,3 +40,13 @@ test('whitelisted leagues resolve by canonical and seasonal ids and by name', ()
   assert.equal(resolveLeague('1. Divisjon', 203, 'NOR')?.slug, '1-divisjon');
   assert.equal(resolveLeague('1. Division', 936592, 'DEN'), null); // Danish second tier stays out
 });
+
+// 2026-12-15: fotmob4 1000xxxxxx ids. The catalog lists Süper Lig 1000001862 under ccode "INT"
+// and lacks Ekstraklasa 1000002095, so name + country failed and the matches were hidden.
+test('fotmob4 seasonal ids resolve by id even with a wrong or missing catalog ccode', () => {
+  assert.equal(resolveLeague('Süper Lig', 1000001862, 'INT')?.slug, 'super-lig');
+  assert.equal(resolveLeague('Ekstraklasa', 1000002095, null)?.slug, 'ekstraklasa');
+  assert.equal(resolveLeague('Ligue 1', 1000006325, 'FRA')?.slug, 'ligue-1');
+  assert.equal(resolveLeague('Bundesliga', 1000005083, 'GER')?.slug, 'bundesliga');
+  assert.equal(resolveLeague('Ligue 1', 516, 'ALG'), null); // Algerian Ligue 1 stays out
+});
