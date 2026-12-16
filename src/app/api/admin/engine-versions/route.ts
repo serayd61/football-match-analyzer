@@ -85,6 +85,9 @@ const Params = z.object({
   xg_min_coverage: z.number().min(0).max(1).optional(),
   level_half_life_days: z.number().int().min(0).max(365).optional(),
   level_shrink_k: z.number().min(0).max(500).optional(),
+  // 1X2 yeniden kalibrasyonu (engine/model.py apply_x12) ve keşif ajanının haftalık yeniden uydurması (x12-run.ts)
+  x12: z.object({ t: z.number().min(0.3).max(1.5), h0: z.number().min(-1).max(1), d0: z.number().min(-1).max(1), d1: z.number().min(-1).max(1), pivot: z.number().min(1).max(5) }).passthrough().optional(),
+  auto_x12: z.object({ source: z.string().optional(), window_days: z.number().int().min(7).max(180).optional(), ridge: z.number().min(0).max(1000).optional(), min_rows: z.number().int().min(100).optional(), min_gain: z.number().min(0).max(0.05).optional() }).optional(),
   leagues: z.record(z.string().regex(/^\d+$/), z.record(z.unknown())).optional(),
 }).strict();
 

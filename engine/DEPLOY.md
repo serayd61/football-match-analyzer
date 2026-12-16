@@ -497,3 +497,31 @@ values ('version', 'propose', 'dc-1.4-elo', '{"elo":{"auto_pool":true}}'::jsonb,
    kararsız (+0,0019 ± 0,0024); 1X2'yi değiştirmiyor, Ü/A–KG için izlemede kalabilir.
 
 Geri alma: bayrağı sil (`params #- '{elo,auto_pool}'`) ve `/reload`.
+
+## Ek (2026-12-16) — dc-1.5-x12 gölgesi: keşif bulgularından 1X2 yeniden kalibrasyonu
+
+Ne: `params.x12` (`model.apply_x12`) yalnız 1X2'yi değiştirir — favori sıcaklığı `t`, ev kayması
+`h0`, gol beklentisine bağlı beraberlik `d0 + d1·(λ_ev+λ_dep−2.7)`. λ, Ü/A 2,5 ve KG dc-1.0 ile
+birebir aynı (onların Platt kalibrasyonu `params.calib`'te kalır, çift düzeltme yok). Haftalık
+kapı yalnız 1X2'yi yargıladığı için değişiklik tam oraya hedefli. `x12` yoksa çıktı eskisiyle aynı.
+
+Otomatik giriş: `engine-weekly-review` (Pazartesi) keşiften hemen sonra `refreshAutoShadows`
+çalıştırır: `params.auto_x12` taşıyan GÖLGE sürümleri kaynak sürümün (dc-1.0) son 28 günlük
+defterinden yeniden uydurur ve params'ı `dc-1.0 params + x12` olarak yazar (calib değişirse gölge de
+izler). Yalnız `status='shadow'` satırı güncellenir; aktif sürüm değişmez. Az veri (<600) ya da
+önemsiz kazanç (<0,0005) → kimlik (parite). Elle: `GET /api/cron/discovery?shadows=1[&dry=1]`.
+
+Sürüm satırı `candidate` olarak eklendi (migration `20261216010000_dc15_x12_shadow.sql`).
+1) Kod: `cd /opt/football-match-analyzer && git pull && sudo systemctl restart footy-predict`
+2) Doğrula: `cd engine && python3 -m unittest tests.test_x12 -v`
+3) Gölgeye al (motor güncellendikten SONRA; önce yapılırsa eski motor dc-1.0 kopyası yazar):
+```sql
+update engine_model_versions set status = 'shadow' where version = 'dc-1.5-x12';
+insert into engine_learning_log (layer, action, subject, actor, note)
+values ('version', 'propose', 'dc-1.5-x12', 'admin', 'dc-1.5-x12 gölgeye alındı (x12 motorda)');
+```
+4) `curl -s -X POST 127.0.0.1:8000/reload` → sonraki koşuda `predicted_by_version` içinde
+   `dc-1.5-x12` ≈ `dc-1.0` satır sayısı; olasılıklar 1X2'de farklı, Ü/A–KG'de aynı olmalı.
+
+Beklenti (dürüst): çevrimdışı walk-forward ΔLL −0,0020 (kapı eşiği −0,003). Terfi ihtimali düşük;
+asıl kazanç, keşif bulgularının her hafta ölçülerek gölgeye girmesi. Geri alma: `status='retired'`.

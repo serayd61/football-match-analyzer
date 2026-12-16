@@ -24,6 +24,11 @@ piyasa olasılığını bağımsız modele girdi yapmak; "AI-powered" iddiası.
 
 **2026-12-06 güncellemesi:** canlı denetim: resmi sürüm hâlâ dc-1.0 (n=2.176 kapanış ⨝: model LL 0,986 / piyasa 0,962). dc-1.4-elo gölgesi 3 ligde ~40 satır/hafta üretiyordu, kapı hiç karar veremiyordu → `elo.auto_pool` eklendi (DEPLOY.md). Sıradaki: 4 hafta gölge sonucu, sonra dinamik güç (§11) aynı yoldan.
 
+**2026-12-16 güncellemesi:** keşif ajanı (model_findings) artık bir gölgeyi otomatik besliyor:
+`dc-1.5-x12` (yalnız 1X2: favori sıcaklığı + gol beklentisine bağlı beraberlik) her Pazartesi son 28
+günden yeniden uydurulur (scoreboard §14, beklenti ΔLL ≈ −0,002). Yeni bir bulgu türünü otomatik
+gölgeye bağlamak için kalıp: saf uydurma fonksiyonu + `params.auto_*` + yalnız `status='shadow'` güncellemesi.
+
 ## Haftalık döngü (2026-09-07'den itibaren)
 
 Her aday şu yoldan geçer; hiçbir adım otomatik terfi etmez:

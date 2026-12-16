@@ -173,8 +173,16 @@ Kapanışı geçme %21–23 (Bet365), %43–44 (Max). Kapanışı düzenli geçe
 fiyat karşılaştırması (Pinnacle adil fiyatının üstündeki bahisçi fiyatı: kapanışı geçme %57–67,
 ROI aralığı sıfırı içeriyor, n<700). DC+Elo ve KG ölçülmedi. Rapor: `reports/backtest-open-value.md`.
 
+## 14. 1X2 yeniden kalibrasyonu, keşif bulgularından (`dc-1.5-x12`, 2026-12-16) — sabit DÜŞTÜ, haftalık gölgede
+
+Canlı defter dc-1.0, 12.999 maç. Sabit (t,h0,d0,d1) eğitimde −0,0088, dış örnekte (16 Kas→) +0,0020.
+Haftalık 4-hafta yeniden uydurma walk-forward 13 hafta n=7.557: −0,0020 (8/13 hafta). Beraberlik
+fazlası yalnız Ağu–Kas ortası (%25,6 vs %23,3); sonrası yok. Kalan sinyal favori aşırı güveni (t≈0,85).
+Gölge her Pazartesi otomatik yeniden uydurulur (`x12-run.ts`). Rapor: `reports/backtest-x12-recal.md`.
+
 ## Güncelleme günlüğü
 
+- 2026-12-16: §14 1X2 yeniden kalibrasyonu (keşif → gölge dc-1.5-x12, haftalık otomatik uydurma).
 - 2026-11-15: §11 dinamik takım gücü kapısı (GEÇTİ, ertelendi); §12 kadro piyasa değeri (alınmıyor).
 - 2026-11-22: yeni gelen takım önceliği new_k8_d150 (DÜŞTÜ: toplam ΔLL −0,0008 [−0,0017,+0,0001], yeni takım alt kümesi −0,0034 [−0,0072,+0,0001], yön 6/6; maske yüzünden 'yeni∧erken' 77 maç) → reports/backtest-newcomer-prior.md; kod parite ile birleşir, gölge dc-1.5-new önerisi.
 - 2026-11-22: lig bazlı 1X2 sıcaklık + kısmi havuzlama (DÜŞTÜ, 4/12 lig; ham test LL 0,9914 < global 0,9964 < en iyi havuz 0,9952) → reports/backtest-x12-league-calib.md. Championship aşırı güveni zaman-yerel (Ağu–Eyl t=0,20, Eki–Kas 0,83).

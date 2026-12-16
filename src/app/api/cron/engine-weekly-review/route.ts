@@ -18,6 +18,7 @@ import { invalidateCoverage } from '@/lib/coverage/registry';
 import { settleEnginePredictions, backfillRowScores } from '@/lib/engine/settle';
 import { computeWeek, buildReport } from '@/lib/engine/weekly';
 import { runDiscovery } from '@/lib/learning/discovery-run';
+import { refreshAutoShadows } from '@/lib/learning/x12-run';
 import { parseIsoWeek, previousIsoWeek, isoWeekLabel, type IsoWeek } from '@/lib/engine/scoring';
 
 export const dynamic = 'force-dynamic';
@@ -94,12 +95,16 @@ export async function GET(request: NextRequest) {
   // 4) Keşif ajanı: tahmin defterinde sistematik hata taraması (model değişmez).
   //    Süre bütçesi kalmadıysa atlanır; elle /api/cron/discovery ile çalıştırılabilir.
   let discovery: unknown = null;
+  let autoShadows: unknown = null;
   if (url.searchParams.get('skipDiscovery') !== '1' && !single && Date.now() - t0 < 180_000) {
     try {
       const d = await runDiscovery(client);
       discovery = { rows: d.rows, tests: d.tests, strong: d.strong, stored: d.stored };
     } catch (e: any) { discovery = { error: e?.message }; }
+    // 5) Keşif → gölge: params.auto_x12 taşıyan gölgeleri (dc-1.5-x12) son 4 haftadan yeniden uydur.
+    //    Yalnız status='shadow' satırı yazılır; aktif sürüm değişmez.
+    try { autoShadows = await refreshAutoShadows(client, { now }); } catch (e: any) { autoShadows = { error: e?.message }; }
   }
 
-  return NextResponse.json({ ok: results.every((r) => r.ok), ms: Date.now() - t0, settle, backfill, weeks: results, coverage, discovery });
+  return NextResponse.json({ ok: results.every((r) => r.ok), ms: Date.now() - t0, settle, backfill, weeks: results, coverage, discovery, autoShadows });
 }
