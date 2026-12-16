@@ -16,7 +16,8 @@ import LoginForm from './LoginForm';
 // Sign in (Modernist redesign 2026-09-11), localized. Grid 1fr / 1fr with a
 // 2px vertical rule: claim + age note on the left, the form on the right
 // (max 480px). `?mode=register` opens the account form; `?callbackUrl=`
-// is honoured after sign-in (same contract as the legacy /login).
+// is honoured after sign-in (same contract as the legacy /login). Without it the
+// form returns to the page the visitor came from (lib/site/return-path.ts), else the dashboard.
 export const dynamic = 'force-dynamic';
 
 type Search = { callbackUrl?: string; mode?: string; error?: string };
@@ -52,6 +53,7 @@ export default async function LoginPage({ params: { locale }, searchParams }: { 
           <LoginForm
             locale={locale}
             callbackUrl={callbackUrl}
+            explicitCallback={searchParams.callbackUrl === callbackUrl}
             initialMode={register ? 'register' : 'signin'}
             googleEnabled={googleEnabled() && !isTwa()} // Google, gömülü WebView'da OAuth'u engeller (disallowed_useragent)
             initialError={searchParams.error ? t('errorGeneral') : ''}

@@ -7,6 +7,7 @@ import { Analytics } from '@vercel/analytics/react';
 import GoogleAnalyticsTag from '@/components/GoogleAnalyticsTag';
 import UtmTracker from '@/components/site/UtmTracker';
 import CtaTracker from '@/components/site/CtaTracker';
+import ReturnPathTracker from '@/components/site/ReturnPathTracker';
 import '../site.css';
 import AuthProvider from '@/components/AuthProvider';
 import GoogleAdsTag from '@/components/GoogleAdsTag';
@@ -154,6 +155,7 @@ export default async function LocaleLayout({
         {process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalyticsTag gaId={process.env.NEXT_PUBLIC_GA_ID} />}
         <UtmTracker />
         <CtaTracker />
+        <ReturnPathTracker />
         {process.env.NEXT_PUBLIC_GOOGLE_ADS_ID && <GoogleAdsTag adsId={process.env.NEXT_PUBLIC_GOOGLE_ADS_ID} />}
       </body>
     </html>
