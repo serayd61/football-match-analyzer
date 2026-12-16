@@ -1,7 +1,7 @@
 import 'server-only';
 import { dbFresh } from './db';
 import { localizeCachedAnalysis } from '@/lib/i18n/analysis-l10n';
-import { toAiListFlag, aiMarketCode, aiSelCode, agentsShort, historyShort, verdictConflicts, type AiListFlag, type AiListRow, type AiMarket, type AiSel } from './ai-list';
+import { toAiListFlag, measuredVerdict, stripVerdictClaims, aiMarketCode, aiSelCode, agentsShort, historyShort, verdictConflicts, type AiListFlag, type AiListRow, type AiMarket, type AiSel } from './ai-list';
 
 export type { AiListFlag } from './ai-list';
 
@@ -23,7 +23,7 @@ export interface AiView {
   btts: { pick: 'Yes' | 'No'; confidence: number; reasoning: string };
   bestBet: { market: string; selection: string; confidence: number; reasoning: string } | null;
   /** Ajanların ortak kararı — kodlarla (etiket bileşende, yerelde). `conflict`: aynı pazarda konsensüsle ters (31 Eki). */
-  verdict: { market: AiMarket; sel: AiSel; confidence: number; reasoning: string; agents: string | null; history: { n: number; pct: number } | null; conflict: boolean } | null;
+  verdict: { market: AiMarket; sel: AiSel; /** ölçülen isabet, ham puan değil (ai-list measuredVerdict) */ confidence: number; /** bu yüzdenin dayandığı sonuçlanmış karar sayısı */ recordN: number; reasoning: string; agents: string | null; history: { n: number; pct: number } | null; conflict: boolean } | null;
   agreement: number | null;
   risk: 'low' | 'medium' | 'high' | null;
   systems: string[];
@@ -45,7 +45,7 @@ export async function getAiAnalysis(fixtureId: number, locale: string): Promise<
   const mrAbstain = !!pr.matchResult.abstain || Math.round(pr.matchResult.confidence ?? 0) <= 49;
   const vm = aiMarketCode(sv?.market); const vs = vm ? aiSelCode(vm, sv?.selection) : null;
   const verdict = vm && vs ? {
-    market: vm, sel: vs, confidence: Math.round(sv.confidence ?? 0), reasoning: sv.reasoning || '',
+    market: vm, sel: vs, confidence: measuredVerdict(sv.confidence).pct, recordN: measuredVerdict(sv.confidence).n, reasoning: stripVerdictClaims(sv.reasoning),
     agents: agentsShort(sv.agentAgreement), history: historyShort(sv.historicalBacking),
     conflict: vm === 'x12' && mrAbstain ? false : verdictConflicts(vm, vs, { x12: pr.matchResult.prediction, ou25: ouPick === 'Over' ? 'over' : 'under', btts: bttsPick === 'Yes' ? 'yes' : 'no' }),
   } : null;

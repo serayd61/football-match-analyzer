@@ -42,7 +42,7 @@ export default async function AiOpinion({ ai, homeName, awayName }: { ai: AiView
       {v && !v.conflict && (
         <div className="mt-5 rounded-lg bg-s-raised p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-s-muted">{t('verdict')}</p>
-          <p className="mt-1 text-[16px] font-semibold">{mLabel(v.market)}: {sLabel(v.market, v.sel)} <span className="num text-sm font-normal text-s-muted">· {t('conf', { pct: v.confidence })}</span></p>
+          <p className="mt-1 text-[16px] font-semibold">{mLabel(v.market)}: {sLabel(v.market, v.sel)} <span className="num text-sm font-normal text-s-muted">· {t('verdictRecord', { pct: v.confidence, n: v.recordN })}</span></p>
           {v.reasoning && <p className="mt-2 text-sm leading-relaxed">{localizeServerText(stLang, v.reasoning)}</p>}
           {vMeta && <p className="mt-2 text-xs text-s-muted">{vMeta}</p>}
         </div>
