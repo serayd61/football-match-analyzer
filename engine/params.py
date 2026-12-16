@@ -14,6 +14,8 @@ Dönen yapı:
     xg_weight, xg_min_coverage, level_half_life_days, level_shrink_k,
     new_team_k, new_team_days (yeni gelen takım önceliği, model.fit; 0 → parite),
     calib: {"ou25": [a, b], "btts": [a, b]}  (Platt, model.apply_calib; yoksa parite),
+    x12: {"t": 0.85, "h0": 0.1, "d0": -0.15, "d1": 0.1, "pivot": 2.7}
+         (1X2 yeniden kalibrasyonu, model.apply_x12; λ/Ü-A/KG dokunulmaz; yoksa parite),
     ctx: {"title_home": 0.10, "releg_both": 0.10, "min_played": 6, "top_pos": 3, "gap_pts": 3}
          (puan durumu bağlamı λ çarpanı, context.py; yoksa parite),
     elo: {"k": 10, "lam": 0.6, "hfa": 60, "gpe": 0.0057, "feeder_init": 1350,

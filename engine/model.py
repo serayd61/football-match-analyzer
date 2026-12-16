@@ -255,3 +255,49 @@ def apply_calib(pr, calib):
         z = a + b * math.log(q / (1 - q))
         out[field] = 1.0 / (1.0 + math.exp(-z))
     return out
+
+
+def apply_x12(pr, x12):
+    """
+    1X2 YENİDEN KALİBRASYONU (2026-12-16, keşif ajanı bulguları → gölge dc-1.5-x12).
+    Haftalık keşif (model_findings): düşük gol beklentili maçlarda beraberlik fazla, büyük
+    favoriler aşırı güvenli. Bunu λ'ya dokunmadan, yalnız 1X2 üzerinde düzeltir:
+        s_H = t·ln p_H + h0
+        s_D = t·ln p_D + d0 + d1·x      x = clamp(λ_ev + λ_dep − pivot, ±1.5)
+        s_A = t·ln p_A
+        p'  = softmax(s)
+    x12 = {"t", "h0", "d0", "d1", "pivot"} — haftalık olarak son 4 haftalık dc-1.0 defterinden
+    yeniden uydurulur (src/lib/learning/x12-fit.ts). λ, Ü/A 2,5 ve KG aynen kalır (onların Platt
+    kalibrasyonu params.calib'te). Yoksa/bozuksa parite.
+    """
+    if not pr or not isinstance(x12, dict):
+        return pr
+    try:
+        t = float(x12.get("t", 1.0))
+        h0 = float(x12.get("h0", 0.0))
+        d0 = float(x12.get("d0", 0.0))
+        d1 = float(x12.get("d1", 0.0))
+        pivot = float(x12.get("pivot", 2.7))
+    except (TypeError, ValueError):
+        return pr
+    if not all(math.isfinite(v) for v in (t, h0, d0, d1, pivot)) or not (0.3 <= t <= 1.5):
+        return pr
+    if t == 1.0 and h0 == 0.0 and d0 == 0.0 and d1 == 0.0:
+        return pr
+    try:
+        ph, pd, pa = (max(float(pr[k]), 1e-4) for k in ("p_home", "p_draw", "p_away"))
+    except (KeyError, TypeError, ValueError):
+        return pr
+    lt = pr.get("lambda_home"), pr.get("lambda_away")
+    x = 0.0
+    if lt[0] is not None and lt[1] is not None:
+        x = min(max(float(lt[0]) + float(lt[1]) - pivot, -1.5), 1.5)
+    sh = t * math.log(ph) + h0
+    sd = t * math.log(pd) + d0 + d1 * x
+    sa = t * math.log(pa)
+    m = max(sh, sd, sa)
+    eh, ed, ea = math.exp(sh - m), math.exp(sd - m), math.exp(sa - m)
+    z = eh + ed + ea
+    out = dict(pr)
+    out["p_home"], out["p_draw"], out["p_away"] = eh / z, ed / z, ea / z
+    return out

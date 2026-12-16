@@ -8,6 +8,7 @@
 //   GET /api/cron/discovery?since=2026-11-07 → belirli tarihten (ör. son ayar değişikliği)
 //   GET /api/cron/discovery?version=dc-1.4-elo
 //   GET /api/cron/discovery?dry=1           → yazmadan sonuç döndür
+//   GET /api/cron/discovery?shadows=1       → ayrıca auto_x12 gölgelerini yeniden uydur (dry ile yazmaz)
 // Authorization: Bearer $CRON_SECRET zorunlu (engine-weekly-review ile aynı).
 // ============================================================================
 
@@ -17,6 +18,7 @@ export const maxDuration = 300;
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { runDiscovery } from '@/lib/learning/discovery-run';
+import { refreshAutoShadows } from '@/lib/learning/x12-run';
 
 function sb() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -36,8 +38,10 @@ export async function GET(request: NextRequest) {
   const sinceRaw = sp.get('since');
   const sinceIso = sinceRaw && !Number.isNaN(Date.parse(sinceRaw)) ? new Date(sinceRaw).toISOString() : undefined;
   try {
-    const res = await runDiscovery(sb(), { modelVersion: version, dry, sinceIso });
-    return NextResponse.json({ ok: true, ...res });
+    const db = sb();
+    const res = await runDiscovery(db, { modelVersion: version, dry, sinceIso });
+    const autoShadows = sp.get('shadows') === '1' ? await refreshAutoShadows(db, { dry }) : undefined;
+    return NextResponse.json({ ok: true, ...res, autoShadows });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message ?? String(e) }, { status: 500 });
   }

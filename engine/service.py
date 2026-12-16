@@ -394,6 +394,8 @@ def predict(req: PredictRequest, background: BackgroundTasks, authorization: Opt
                                                 mdl.get("rho", M.RHO))
             # Pazar kalibrasyonu (params.calib, bkz. model.apply_calib): yoksa parite.
             pr = M.apply_calib(pr, P.params_for_league(spec, lid).get("calib"))
+            # 1X2 yeniden kalibrasyonu (params.x12, bkz. model.apply_x12): yoksa parite.
+            pr = M.apply_x12(pr, P.params_for_league(spec, lid).get("x12"))
 
             pick, conf = _pick_and_conf(pr)
             per_version[spec["version"]] += 1
